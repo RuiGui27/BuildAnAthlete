@@ -11,7 +11,7 @@
   }
 
   #tela_editar_treino.modo_leitura .campo_autoavaliacao_treino {
-    margin-top: 20px;
+    margin-top: 4px; /* + os 10px do botão acima = 14px, como antes */
   }
 
   #tela_calculadora,
@@ -199,15 +199,16 @@
   }
 
   .ex_cel_sets {
-    width: 30px;
+    width: 34px;
   }
 
   .ex_cel_valor_serie .ex_cel_reps,
   .ex_cel_int {
-    width: 30px;
+    width: 34px;
   }
 
-  .ex_sufixo_serie {
-    font-size: 8px;
+  .grafico_marca_x {
+    font-size: 9px;
   }
+
 }

@@ -4,7 +4,7 @@
         --mobile-calendar-width: calc(200vw - (2 * var(--mobile-gutter)));
         --mobile-dictionary-top: 68px;
         --mobile-dictionary-height: calc(100dvh - var(--mobile-dictionary-top) - 8px);
-        --mobile-toolbar-height: 48px;
+        --mobile-toolbar-height: 34px;
         --mobile-day-height: 140px;
         --mobile-weekday-height: 42px;
         --mobile-nav-safe: 44px;        /* espaço reservado para a barra de navegação do Android */
@@ -17,10 +17,17 @@
         transform: translateX(-50%);
       }
 
+      /* setas do treino anterior/seguinte: na mesma posição do Menus (ver desktop.css) */
+      #navegacao_treino {
+        top: 12px;
+        left: 16.6667%;
+        transform: translateX(-50%);
+      }
+
       .menu > button,
       #botao_bloco_notas {
         min-height: var(--mobile-toolbar-height);
-        padding: 10px 14px;
+        padding: 6px 14px;
         font-size: 16px;
       }
 
@@ -37,11 +44,27 @@
         right: auto;
         transform: translateX(-50%);
         min-height: var(--mobile-toolbar-height);
-        padding: 10px 14px;
+        padding: 6px 14px;
         font-size: 16px;
       }
 
+      #calendario_scroll {
+        display: block;
+        position: absolute;
+        top: 125px;
+        left: 0;
+        width: 100vw;
+        /* o calendário passa a ter o seu próprio scroll vertical; o resto da página (botões) não se mexe */
+        max-height: calc(100dvh - 125px - var(--mobile-nav-safe));
+        overflow-x: auto;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+      }
+
       #calendario {
+        position: relative;
+        top: 0;
         left: 2px;
         width: var(--mobile-calendar-width);
         box-sizing: border-box;
@@ -60,12 +83,22 @@
         left: var(--mobile-gutter);
       }
 
+      #botao_home_calendario {
+        left: calc(var(--mobile-gutter) + 45px);
+      }
+
+      #botao_target_calendario {
+        left: calc(100vw - var(--mobile-gutter) - 85px);
+      }
+
       #botao_mes_seguinte {
         left: calc(100vw - var(--mobile-gutter) - 40px);
         right: auto;
       }
 
       #botao_mes_anterior,
+      #botao_home_calendario,
+      #botao_target_calendario,
       #botao_mes_seguinte {
         top: 72px;
         width: 40px;
@@ -81,32 +114,59 @@
         height: var(--mobile-weekday-height);
       }
 
+      /* como no desktop: a barra de botões e o cabeçalho ficam fixos, e só a lista de exercícios desliza.
+         (antes, o painel inteiro tinha scroll e a barra subia com os exercícios) */
       #tela_editar_treino {
         position: fixed;
-        top: calc(50% + 28px);
+        top: calc(50% + 12px);
         left: 50%;
         width: calc(100vw - (2 * var(--mobile-gutter)));
         height: calc(100dvh - 76px);
         max-height: calc(100dvh - 76px);
-        overflow: auto;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
         transform: translate(-50%, -50%);
         box-sizing: border-box;
       }
 
+      #tela_editar_treino > :not(#lista_exercicios) {
+        flex-shrink: 0;
+      }
+
+      /* o JS mostra a tela com style.display = "block", que sobrepõe o flex acima; quando está visível usa flex
+         (quando está escondida, o style é "none" e este seletor não se aplica) */
+      #tela_editar_treino[style*="display: block"] {
+        display: flex !important;
+      }
+
       #lista_exercicios {
         position: relative;
+        flex: 1 1 auto;
+        min-height: 0;
         width: 100%;
         max-height: none;
         overflow-x: hidden;
-        overflow-y: visible;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
         box-sizing: border-box;
       }
 
       #tela_editar_treino:not(.modo_leitura) #botao_modo_treino {
         position: relative;
-        top: -6px;
-        margin-top: 14px;
-        margin-bottom: 6px;
+        top: 0;
+        left: -15px;
+        margin-top: 0;
+        margin-bottom: 0;
+      }
+
+      /* "Copy workout" com as mesmas margens do botão de modo, para ficar na mesma linha (o alinhamento horizontal é feito em menu_treinos.js) */
+      #tela_editar_treino:not(.modo_leitura) #botao_copiar_treino {
+        position: relative;
+        top: 0;
+        margin-top: 0;
+        margin-bottom: 0;
       }
 
       .linha_exercicio {
@@ -130,24 +190,38 @@
       .linha_botoes_exercicio {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px;
-        padding: 0 10px;
+        gap: 6px;
+        padding: 0 10px 10px;   /* pequeno espaço entre os botões vermelhos e a lista */
         box-sizing: border-box;
+      }
+
+      /* largura dos 4 botões de baixo: a coluna da esquerda encosta à esquerda, a da direita à direita */
+      .linha_botoes_exercicio #botao_adicionar_exercicio,
+      .linha_botoes_exercicio #botao_agrupar_exercicios {
+        justify-self: start;
+        width: 140px;
+      }
+
+      .linha_botoes_exercicio #botao_separar,
+      .linha_botoes_exercicio #botao_desagrupar_exercicios {
+        justify-self: center;
+        width: 140px;
       }
 
       .linha_botoes_exercicio #botao_adicionar_exercicio,
       .linha_botoes_exercicio #botao_separar,
       .linha_botoes_exercicio #botao_agrupar_exercicios,
       .linha_botoes_exercicio #botao_desagrupar_exercicios {
-        margin: 0;
+        margin: 0 5px;
       }
 
+      /* a referência agora é a linha do cabeçalho (.ex_topo), que começa 12px dentro da caixa */
       .ex_agrupar_selecao {
-        left: -26px;
+        left: -38px;
       }
 
       .ex_ponto_ligacao {
-        left: -21px;
+        left: -33px;
       }
 
       .ex_topo {
@@ -169,11 +243,29 @@
         padding-right: 36px; /* espaço para o botão de copiar */
       }
 
+      /* cabeçalho compacto: título, botões e linhas de botões mais juntos (sem margens grandes entre eles) */
+      #texto_edit_treino {
+        margin: 14px 0 8px;
+      }
+
       .botoes_treino_acoes {
         flex-wrap: wrap;
-        gap: 8px;
-        margin-left: 16px;
-        margin-right: 16px;
+        justify-content: space-between; /* o último botão (Paste) encosta à direita, como os de baixo */
+        gap: 6px;
+        margin: 0 16px 8px;
+      }
+
+      .linha_modo_treino {
+        gap: 6px;
+        margin: 0 30px 8px;
+      }
+
+      /* "Reading mode", "Copy Workout" e "notes" na mesma linha (360px): botões um pouco mais estreitos */
+      #botao_modo_treino,
+      #botao_copiar_treino,
+      #botao_notas_treino {
+        padding: 8px 8px;
+        font-size: 14px;
       }
 
       .ex_selecionado {
@@ -281,6 +373,52 @@
         padding: 8px;
       }
 
+      /* ===== Relate to Modal Mobile ===== */
+      .relate_to_fundo {
+        padding: var(--mobile-gutter, 10px);
+        align-items: stretch;
+      }
+
+      .relate_to_janela {
+        width: 100%;
+        max-height: 100%;
+        border-radius: 10px;
+      }
+
+      .relate_to_topo {
+        padding: 10px 12px;
+      }
+
+      .relate_to_topo h2 {
+        font-size: 16px;
+      }
+
+      .relate_to_pesquisa {
+        padding: 8px 10px;
+      }
+
+      .relate_to_pesquisa input {
+        padding: 8px 10px;
+        font-size: 13px;
+      }
+
+      .relate_to_lista {
+        padding: 6px 10px;
+        max-height: min(45dvh, 320px);
+      }
+
+      .relate_to_item {
+        padding: 8px 10px;
+      }
+
+      .relate_to_acoes {
+        padding: 8px 10px;
+      }
+
+      .relate_to_acoes button {
+        min-height: 38px;
+      }
+
       .dd_botao {
         min-height: 40px;
       }
@@ -301,9 +439,13 @@
         gap: 6px;
       }
 
-      .ex_rm_valor,
-      .ex_rm_unidade {
+      .ex_rm_valor {
         width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+      }
+
+      .ex_rm_unidade {
         min-width: 0;
         box-sizing: border-box;
       }
@@ -373,7 +515,7 @@
         flex-direction: row;
         align-items: center;
         gap: 8px;
-        margin: 12px 12px 20px;
+        margin: 6px 12px 10px;
       }
 
       .campo_autoavaliacao_treino label {
@@ -388,8 +530,25 @@
         box-sizing: border-box;
       }
 
+      /* 4px + os 10px do botão acima = 14px, como antes */
       #tela_editar_treino.modo_leitura .campo_autoavaliacao_treino {
-        margin-top: 16px;
+        margin-top: 4px;
+      }
+
+      /* modo de leitura: cabeçalho mais baixo (título e botões mais juntos, sem linhas vazias por baixo dos botões) */
+      #tela_editar_treino.modo_leitura #texto_edit_treino {
+        margin: 8px 0 6px;
+      }
+
+      #tela_editar_treino.modo_leitura .botoes_treino_acoes,
+      #tela_editar_treino.modo_leitura .linha_botoes_exercicio {
+        display: none;
+      }
+
+      /* espaço mínimo entre os botões e a zona das caixas de exercício.
+         A margem esquerda acompanha a das caixas (28px), para os botões ficarem alinhados com elas */
+      #tela_editar_treino.modo_leitura .linha_modo_treino {
+        margin: 0 20px 10px 28px;
       }
 
       #tela_editar_treino.modo_leitura .linha_exercicio {
@@ -399,7 +558,7 @@
 
       #tela_dicionario_exercicios {
         position: fixed;
-        top: var(--mobile-dictionary-top);
+        top: 56px;
         left: var(--mobile-gutter);
         width: calc(100vw - (2 * var(--mobile-gutter)));
         height: var(--mobile-dictionary-height);
@@ -663,7 +822,33 @@
       }
 
       .linha_input_pr select {
-        width: 110px;
+        width: 85px;
+        flex-shrink: 0;
+      }
+
+      #grupo_campo_pr .linha_input_pr {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+
+      #grupo_campo_pr .linha_input_pr input {
+        flex: 1 1 95px;
+        min-width: 60px;
+        max-width: 120px;
+      }
+
+      .btn_relate_to {
+        flex-shrink: 0;
+        padding: 7px 10px;
+        font-size: 11px;
+        white-space: nowrap;
+      }
+
+      .relate_to_info {
+        font-size: 11px;
+        padding: 3px 6px;
+        margin-top: 2px;
       }
 
       .campo_descricao_grupo textarea {
@@ -867,4 +1052,238 @@
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(-4px); }
       to { opacity: 1; transform: translateY(0); }
+    }
+
+        /* ===== Ecrã Graphics (menu_graficos.js) em telemóvel ===== */
+    @media (max-width: 500px) {
+        #botoes_adicionar_graficos {
+            top: 58px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        #lista_graficos {
+            top: 132px;
+            left: var(--mobile-gutter);
+            right: var(--mobile-gutter);
+            bottom: max(8px, env(safe-area-inset-bottom, 0px));
+            gap: 12px;
+            padding: 4px 4px 8px 0;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .cartao_grafico {
+            gap: 8px;
+            padding: 10px;
+            border-radius: 14px;
+        }
+
+        .grafico_controlos_mover {
+            min-height: 22px;
+        }
+
+        #botoes_adicionar_graficos button {
+            padding: 5px 9px;
+            font-size: 12px;
+        }
+
+        .cartao_grafico_titulo {
+            font-size: 16px;
+        }
+
+        .grafico_area {
+            height: 240px;
+            grid-template-columns: 20px 40px minmax(0, 1fr);
+            grid-template-rows: minmax(0, 1fr) 18px 22px;
+        }
+
+        .grafico_plano {
+            touch-action: pan-y;
+        }
+
+        .grafico_marca_y {
+            right: 4px;
+            font-size: 10px;
+        }
+
+        .grafico_marca_x {
+            font-size: 10px;
+        }
+
+        .grafico_linha_percentagem {
+            font-size: 10px;
+        }
+
+        .grafico_valor_ponto {
+            padding: 1px 3px;
+            font-size: 10px;
+        }
+
+        .grafico_pesquisa_ocultos {
+            width: 100%;
+        }
+
+        .grafico_oculto_item {
+            flex-wrap: wrap;
+        }
+
+        .grafico_oculto_nome {
+            flex-basis: 100%;
+        }
+
+        .grafico_seta {
+            padding: 8px 10px;
+        }
+
+        .grafico_item_linha {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 6px;
+        }
+
+        .grafico_item_identificacao {
+            width: 100%;
+        }
+
+        .grafico_item_nome {
+            flex: 1 1 0;
+            max-width: none;
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+
+        .grafico_item_acoes {
+            align-self: flex-start;
+            gap: 3px;
+            flex-wrap: wrap;
+        }
+
+        .grafico_item_mudar_nome {
+            padding: 5px 6px;
+        }
+
+        .grafico_item_input,
+        .grafico_item_replicar,
+        .grafico_item_linhas,
+        .grafico_item_remover {
+            min-width: 58px;
+            padding: 5px 6px;
+            font-size: 11px;
+        }
+
+        .grafico_acoes {
+            flex-direction: row;
+            align-items: center;
+            justify-content: flex-start;
+        }
+
+        .grafico_acoes > button {
+            flex: 0 1 auto;
+            padding: 8px;
+        }
+
+        .acoes_remover_grafico button {
+            flex: 1 1 auto;
+        }
+
+        #tela_criar_grafico {
+            width: min(500px, calc(100vmin - 2 * var(--mobile-gutter)));
+            padding: 16px;
+        }
+
+        #tela_criar_grafico.modo_custom {
+            width: calc(100vw - 2 * var(--mobile-gutter));
+            min-height: 180px;
+            aspect-ratio: auto;
+        }
+
+        #tela_descricao_grafico {
+            width: calc(100vw - 2 * var(--mobile-gutter));
+            padding: 16px;
+        }
+
+        .grafico_exercicio_temporario_janela {
+            padding: 40px 10px 12px;
+        }
+
+        .grafico_exercicio_temporario_titulo {
+            font-size: 17px;
+        }
+
+        #area_grafico_exercicio_temporario {
+            height: clamp(200px, 48dvh, 360px) !important;
+            grid-template-columns: 18px 34px minmax(0, 1fr);
+        }
+
+        #campo_editar_nome_descricao_grafico {
+            font-size: 16px;
+        }
+
+        #tela_item_grafico,
+        #tela_remover_item_grafico,
+        #tela_input_valor_grafico,
+        #tela_confirmar_remover_ponto_por_data_grafico,
+        #tela_adicionar_exercicio_rastreado_grafico {
+            width: calc(100vw - 2 * var(--mobile-gutter));
+            padding: 16px;
+        }
+
+        #tela_tracking_exercicios_grafico {
+            width: calc(100vw - 2 * var(--mobile-gutter));
+            min-height: min(390px, calc(100vh - 2 * var(--mobile-gutter)));
+            max-height: calc(100vh - 2 * var(--mobile-gutter));
+            padding: 14px;
+        }
+
+        .tracking_exercicio_linha {
+            flex-wrap: wrap;
+        }
+
+        .tracking_exercicio_nome {
+            flex-basis: calc(100% - 44px);
+        }
+
+        .tracking_exercicio_linhas,
+        .tracking_exercicio_untrack {
+            margin-left: 36px;
+        }
+
+        #form_input_valor_grafico select,
+        #form_input_valor_grafico input {
+            padding: 8px;
+            font-size: 16px;
+        }
+
+        #form_input_valor_grafico fieldset {
+            gap: 6px;
+            padding: 8px;
+        }
+
+        .grafico_campos_data {
+            gap: 6px;
+        }
+
+        .acoes_input_valor_grafico button {
+            flex: 1 1 0;
+            min-width: 0;
+            padding: 8px 10px;
+        }
+
+        .grafico_botao_descricao {
+            padding: 3px 6px;
+        }
+
+        /* 16px no texto a editar: o telemóvel não faz zoom automático ao escrever */
+        #campo_editar_descricao_grafico {
+            font-size: 16px;
+        }
+
+        #campo_nome_item_grafico {
+            font-size: 16px;
+        }
+        #titulo_criar_grafico {
+            margin-bottom: 12px;
+            font-size: 18px;
+        }
     }

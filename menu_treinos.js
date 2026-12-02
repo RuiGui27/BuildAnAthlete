@@ -48,6 +48,9 @@ let dia_atual, mes_atual, ano_atual; // dia em que estamos a trabalhar
 let treino_em_edicao = null;         // id do treino a editar, ou null = treino novo
 let modo_leitura = false;
 let temporizador_autoavaliacao = null;
+let botao_calculo_percentagem_aberto = null;
+let notas_dia_vindas_da_edicao = false; // true quando as notas foram abertas pelo botão "notes" da tela de edição
+let estado_guardado_treino = "";        // o que estava no ecrã ao abrir/guardar o treino (se mudar, há alterações por guardar)
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////
 /////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -66,7 +69,7 @@ function chave_treino(dia, mes, ano) {
 
 /* abrir o dia (clicar na célula do calendário) */
 
-function abrir_dia(dia, mes, ano) {
+function abrir_dia(dia, mes, ano, leituraForcada = null, visualizacaoAlvo = false) {
     const chave = chave_treino(dia, mes, ano);
     const treino_do_dia = (treinos[chave] || [])[0] || null;
 
@@ -79,15 +82,17 @@ function abrir_dia(dia, mes, ano) {
 
     // qualquer dia (passado, hoje ou futuro) abre o ecrã de edição
     treino_em_edicao = treino_do_dia ? treino_do_dia.id : null; // null = treino novo
-    mostrar_tela_editar_treino();
+    mostrar_tela_editar_treino(leituraForcada, visualizacaoAlvo);
 }
 
 /* tela editar treino */
 
-function mostrar_tela_editar_treino() {
+function mostrar_tela_editar_treino(leituraForcada = null, visualizacaoAlvo = false) {
     retorno_para_edicao = null;
     const chave = chave_treino(dia_atual, mes_atual, ano_atual);
-    definir_modo_leitura(modos_treino_por_dia[chave] === true);
+    const leitura = leituraForcada === null ? modos_treino_por_dia[chave] === true : leituraForcada;
+    document.getElementById("tela_editar_treino").classList.toggle("modo_visualizacao_alvo", visualizacaoAlvo);
+    definir_modo_leitura(leitura, false);
     document.getElementById("lista_exercicios").innerHTML = "";
     document.getElementById("lista_exercicios").scrollTop = 0; // abre sempre no topo
 
@@ -137,21 +142,37 @@ function mostrar_tela_editar_treino() {
         document.getElementById("texto_edit_treino").textContent =
             `New Workout - ${dia_atual}/${mes_atual}/${ano_atual}`;
         adicionar_separador("", "", false);
+        // separador inicial automático: ao colar um treino copiado, sai (se o nome não tiver sido escrito)
+        document.getElementById("lista_exercicios").lastElementChild.dataset.inicial = "1";
+    }
+
+    if (visualizacaoAlvo) {
+        document.getElementById("texto_edit_treino").textContent =
+            `Workout for today - ${dia_atual}/${mes_atual}/${ano_atual}`;
     }
 
     atualizar_ligacoes_exercicios();
-    definir_modo_leitura(modos_treino_por_dia[chave] === true);
+    definir_modo_leitura(leitura, false);
     document.getElementById("tela_editar_treino").style.display = "block";
+    ajustar_alturas_detalhes(); // a tela já está visível: cada descrição fica com a altura do texto
     requestAnimationFrame(atualizar_ligacoes_exercicios);
+    requestAnimationFrame(alinhar_botao_copiar_treino); // a tela já está visível e com o layout feito
+
+    estado_guardado_treino = estado_atual_treino(); // o que está no ecrã agora é o que está guardado
+    atualizar_botao_notas_treino();
+    atualizar_navegacao_treino();
 }
 
 function fechar_tela_editar_treino(){
     fechar_confirmacao_limpar_treino();
+    fechar_modal_remover_secao(false);
     clearTimeout(temporizador_autoavaliacao);
     temporizador_autoavaliacao = null;
     treino_em_edicao = null;
     fechar_info_exercicio();
-    document.getElementById("tela_editar_treino").style.display = "none";
+    const tela = document.getElementById("tela_editar_treino");
+    tela.style.display = "none";
+    tela.classList.remove("modo_visualizacao_alvo");
     regenerar_calendario();
     document.getElementById("botão_menu").style.display = "block";
     document.getElementById("botao_bloco_notas").style.display = "block";
@@ -304,7 +325,21 @@ function atualizar_botao_agrupamento() {
     atualizar_ligacoes_exercicios();
 }
 
+// Cada caixa de exercício é observada: quando muda de altura (um nome que passa a ocupar duas linhas, uma descrição
+// maior, uma tabela...), as ligações são desenhadas de novo. Antes ficavam na posição antiga e desligavam-se das checkboxes.
+const caixas_com_altura_observada = new WeakSet();
+const observador_altura_caixas = (typeof ResizeObserver !== "undefined")
+    ? new ResizeObserver(() => desenhar_ligacoes_exercicios(document.getElementById("lista_exercicios"), modo_leitura))
+    : null;
+
+function observar_altura_caixa(linha) {
+    if (!observador_altura_caixas || caixas_com_altura_observada.has(linha)) return;
+    caixas_com_altura_observada.add(linha);
+    observador_altura_caixas.observe(linha);
+}
+
 function atualizar_ligacoes_exercicios() {
+    document.querySelectorAll("#lista_exercicios .linha_exercicio").forEach(observar_altura_caixa);
     desenhar_ligacoes_exercicios(document.getElementById("lista_exercicios"), modo_leitura);
 }
 
@@ -442,6 +477,31 @@ function abrir_info_exercicio(id) {
         }
     }
     document.getElementById("sem_link_info_exercicio").hidden = !link.hidden;
+    const botao_grafico = document.getElementById("botao_grafico_exercicio_info");
+    const aviso_grafico = document.getElementById("aviso_grafico_exercicio_info");
+    const contexto_edicao = id !== "info_grafico" &&
+        getComputedStyle(document.getElementById("tela_editar_treino")).display !== "none";
+    const pode_verificar_formato = typeof window.exercicio_compativel_para_grafico === "function";
+    const formato_compativel = contexto_edicao && pode_verificar_formato
+        ? window.exercicio_compativel_para_grafico(ler_dados_exercicio(linha))
+        : false;
+    if (contexto_edicao && !pode_verificar_formato) {
+        console.error("Exercise graph compatibility checking is not available.");
+    }
+    const pode_mostrar_grafico = contexto_edicao && formato_compativel;
+    botao_grafico.hidden = !pode_mostrar_grafico;
+    aviso_grafico.hidden = !contexto_edicao || !pode_verificar_formato || formato_compativel;
+    if (pode_mostrar_grafico) {
+        botao_grafico.onclick = () => {
+            if (typeof window.abrir_grafico_exercicio_temporario !== "function") {
+                console.error("The temporary exercise graph is not available.");
+                return;
+            }
+            window.abrir_grafico_exercicio_temporario(exercicio_dicionario.id);
+        };
+    } else {
+        botao_grafico.onclick = null;
+    }
     document.getElementById("tela_info_exercicio").style.display = "flex";
 }
 
@@ -450,24 +510,32 @@ function fechar_info_exercicio() {
     if (tela) tela.style.display = "none";
 }
 
-function definir_modo_leitura(leitura) {
+function definir_modo_leitura(leitura, guardarPreferencia = true) {
     modo_leitura = leitura;
     const tela = document.getElementById("tela_editar_treino");
     tela.classList.toggle("modo_leitura", leitura);
     const botao = document.getElementById("botao_modo_treino");
     botao.textContent = leitura ? "Reading mode" : "Editing mode";
     botao.setAttribute("aria-pressed", String(leitura));
+    document.getElementById("botao_notas_treino").hidden = !leitura; // "notes" só aparece em modo leitura
 
     tela.querySelectorAll(".ex_textarea, .ex_rm_valor, .ex_cel_sets, .ex_cel_reps, .ex_cel_int, .input_nome_sep")
         .forEach(campo => { campo.readOnly = leitura; });
     tela.querySelectorAll("select, .botao_hora_separador")
         .forEach(campo => { campo.disabled = leitura; });
+    tela.querySelectorAll(".ex_secao_acao")
+        .forEach(botao => { botao.disabled = leitura; });
+    if (leitura) fechar_modal_remover_secao(false);
+    tela.querySelectorAll(".linha_exercicio")
+        .forEach(linha => atualizar_celulas_percentagem_readonly(linha, leitura));
+    if (!leitura) fechar_balao_valor_percentagem();
     if (leitura) {
         tela.querySelectorAll(".ex_agrupar_selecao").forEach(campo => { campo.checked = false; });
     }
     atualizar_botao_agrupamento();
+    alinhar_botao_copiar_treino();
 
-    if (Number.isInteger(dia_atual) && Number.isInteger(mes_atual) && Number.isInteger(ano_atual)) {
+    if (guardarPreferencia && Number.isInteger(dia_atual) && Number.isInteger(mes_atual) && Number.isInteger(ano_atual)) {
         const chave = chave_treino(dia_atual, mes_atual, ano_atual);
         modos_treino_por_dia[chave] = leitura;
         localStorage.setItem(CHAVE_MODOS_TREINO_DIA, JSON.stringify(modos_treino_por_dia));
@@ -477,6 +545,119 @@ function definir_modo_leitura(leitura) {
 function alternar_modo_treino() {
     definir_modo_leitura(!modo_leitura);
 }
+
+/* ---------- setas do treino anterior/seguinte (lugar do Menus, só com a tela de edição aberta) ---------- */
+
+// dias com treino guardado, por ordem cronológica
+function dias_com_treino() {
+    return Object.keys(treinos)
+        .filter(chave => Array.isArray(treinos[chave]) && treinos[chave].length > 0)
+        .map(chave => {
+            const [ano_t, mes_t, dia_t] = chave.split("-").map(Number);
+            return { chave, dia: dia_t, mes: mes_t, ano: ano_t, tempo: new Date(ano_t, mes_t - 1, dia_t).getTime() };
+        })
+        .filter(d => !Number.isNaN(d.tempo))
+        .sort((a, b) => a.tempo - b.tempo);
+}
+
+// o treino guardado anterior (-1) ou seguinte (+1) ao dia que está aberto, ou null se não houver
+function treino_vizinho(direcao) {
+    const atual = new Date(ano_atual, mes_atual - 1, dia_atual).getTime();
+    const dias = dias_com_treino();
+    if (direcao < 0) {
+        const anteriores = dias.filter(d => d.tempo < atual);
+        return anteriores.length > 0 ? anteriores[anteriores.length - 1] : null;
+    }
+    return dias.find(d => d.tempo > atual) || null;
+}
+
+// o que está no ecrã (exercícios, separadores e autoavaliação), para saber se há alterações por guardar
+function estado_atual_treino() {
+    return JSON.stringify({
+        itens: ler_itens_treino(),
+        autoavaliacao: document.getElementById("autoavaliacao_treino").value
+    });
+}
+
+// abre o treino anterior/seguinte em modo leitura (não muda a preferência de modo guardada para esse dia)
+function navegar_treino(direcao) {
+    const destino = treino_vizinho(direcao);
+    if (!destino) return;
+
+    if (!modo_leitura && estado_atual_treino() !== estado_guardado_treino
+        && !confirm("There are changes that have not been saved. Leave this workout without saving?")) {
+        return;
+    }
+
+    dia_atual = destino.dia;
+    mes_atual = destino.mes;
+    ano_atual = destino.ano;
+    mes = destino.mes; // ao fechar a tela, o calendário mostra o mês do treino que se estava a ver
+    ano = destino.ano;
+
+    const treino = (treinos[destino.chave] || [])[0];
+    treino_em_edicao = treino ? treino.id : null;
+    mostrar_tela_editar_treino(true, false);
+}
+
+// setas visíveis só com a tela de edição aberta, sem o modo "visualização alvo" e sem as notas do dia por cima.
+// Sem treino para onde ir, a seta fica desativada
+function atualizar_navegacao_treino() {
+    const navegacao = document.getElementById("navegacao_treino");
+    const tela = document.getElementById("tela_editar_treino");
+    const notas = document.getElementById("tela_notas_dia");
+    const visivel = tela.style.display === "block"
+        && !tela.classList.contains("modo_visualizacao_alvo")
+        && notas.style.display !== "flex";
+    navegacao.style.display = visivel ? "flex" : "none";
+    if (!visivel) return;
+    document.getElementById("botao_treino_anterior").disabled = !treino_vizinho(-1);
+    document.getElementById("botao_treino_seguinte").disabled = !treino_vizinho(1);
+}
+
+/* botão "notes" (modo leitura): abre as notas do dia do treino para escrever, sem sair da tela de edição */
+
+function abrir_notas_treino() {
+    abrir_notas_dia(dia_atual, mes_atual, ano_atual); // editável, como nas notas do calendário
+    notas_dia_vindas_da_edicao = true;
+}
+
+// fica verde quando o dia tem notas (igual ao botão de notas da pesquisa no tempo)
+function atualizar_botao_notas_treino() {
+    const botao = document.getElementById("botao_notas_treino");
+    if (!botao || !Number.isInteger(dia_atual)) return;
+    const nota = notas_dia[chave_treino(dia_atual, mes_atual, ano_atual)];
+    botao.style.color = nota && nota.notas && nota.notas.trim() ? "green" : "";
+    botao.title = `Notes for ${dia_atual}/${mes_atual}/${ano_atual}`;
+}
+
+// no telemóvel, em modo de edição, o "Copy workout" fica com a mesma coluna esquerda do "Clear All".
+// A posição do "Clear All" depende da largura do "Save Workout", por isso mede-se no ecrã em vez de a fixar em CSS.
+function alinhar_botao_copiar_treino() {
+    const copiar = document.getElementById("botao_copiar_treino");
+    const limpar = document.getElementById("botao_limpar_treino");
+    if (!copiar || !limpar) return;
+    copiar.style.marginLeft = "";
+    const visivel = limpar.getClientRects().length > 0;
+    if (modo_leitura || !visivel || !window.matchMedia("(max-width: 500px)").matches) return;
+    const deslocamento = limpar.getBoundingClientRect().left - copiar.getBoundingClientRect().left;
+    copiar.style.marginLeft = `${Math.round(deslocamento)}px`;
+}
+
+window.addEventListener("resize", alinhar_botao_copiar_treino);
+
+// "Execution details" acompanha o texto: sem descrição fica só com 2 linhas, em vez de uma caixa vazia grande
+function ajustar_altura_detalhes(textarea) {
+    if (!textarea || textarea.offsetParent === null) return; // escondida: ajusta-se quando a tela aparecer
+    textarea.style.height = "auto";
+    textarea.style.height = `${textarea.scrollHeight + textarea.offsetHeight - textarea.clientHeight}px`;
+}
+
+function ajustar_alturas_detalhes() {
+    document.querySelectorAll("#lista_exercicios .ex_textarea").forEach(ajustar_altura_detalhes);
+}
+
+window.addEventListener("resize", ajustar_alturas_detalhes);
 
 function remover_separador(id) {
     const linha = document.getElementById(`separador_${id}`);
@@ -642,12 +823,18 @@ function mostrar_exercicio_escolhido(linha) {
     const botao_dicionario = linha.querySelector(".ex_botao_dicionario");
     const botao_info = linha.querySelector(".ex_numero");
     const ex = linha._exercicio;
+    linha.querySelector(".ex_rm_unidade").textContent = unidade_rm_da_linha(linha);
     el.textContent = "";
     botao_info.disabled = !(ex && ex.nome && exercicio_dicionario_por_nome(ex.nome));
     botao_info.title = botao_info.disabled ? "No dictionary information for this exercise" : "Show dictionary information";
 
-    // "Save to dictionary" só aparece quando o exercício não está definido no dicionário
-    botao_dicionario.style.display = (ex && ex.nome && !existe_no_dicionario(ex.nome)) ? "inline-block" : "none";
+    // "Save to dictionary" quando o exercício ainda não está no dicionário; "Update" quando já lá está
+    const ja_no_dicionario = !!(ex && ex.nome && existe_no_dicionario(ex.nome));
+    botao_dicionario.style.display = (ex && ex.nome) ? "inline-block" : "none";
+    botao_dicionario.textContent = ja_no_dicionario ? "Update" : "Save to dictionary";
+    botao_dicionario.title = ja_no_dicionario
+        ? "Update this exercise in the Dictionary of exercises"
+        : "Define this exercise in the Dictionary of exercises";
 
     if (!ex || !ex.nome) {
         el.textContent = "No exercise selected";
@@ -662,6 +849,13 @@ function mostrar_exercicio_escolhido(linha) {
 
 }
 
+function unidade_rm_da_linha(linha) {
+    const exercicio_dicionario = linha._exercicio
+        ? exercicio_dicionario_por_nome(linha._exercicio.nome)
+        : null;
+    return exercicio_dicionario?.pr_unidade || linha._legado?.rm_unidade || "";
+}
+
 /* ---------- stipulated daily RM (só números) ---------- */
 
 function so_numeros(input) {
@@ -671,25 +865,23 @@ function so_numeros(input) {
     input.value = v;
 }
 
-// as mesmas unidades do "Dictionary of exercises" (UNIDADES_PR, em menu_exercicios.js)
-function unidades_de_medida() {
-    return (typeof UNIDADES_PR !== "undefined") ? UNIDADES_PR : ["Kg", "Lb", "m/s", "yards", "meters", "Km", "miles", "cm", "in", "W", "seconds", "minutes", "hours", "%", "reps"];
-}
-
 /* ---------- tabela de séries: secções (reps | intensidade) x grupos de séries ---------- */
 
-const UNIDADES_INTENSIDADE = ["Kg", "Lb", "%", "RIR", "RPE", "m/s", "yards", "meters", "cm", "in", "W", "GCT (s)"];
-const TIPOS_SERIE = ["reps", "%", "RIR", "RPE", "yards", "meters", "Km", "miles", "seconds", "minuts", "hours"];
-const MAX_SECOES_TABELA = 5;
+const UNIDADES_INTENSIDADE = ["%", "Lb", "Kg", "RIR", "RPE", "m/s", "yards", "meters", "cm", "in", "W", "GCT (s)", "__", "submax", "BW"];
+const TIPOS_SERIE = ["reps", "%", "RIR", "RPE", "yards", "meters", "Km", "miles", "seconds", "minuts", "hours", "__"];
+const UNIDADES_PR_SEM_CALCULO = new Set(["%", "seconds", "minutes", "minuts", "hours", "bw"]);
+const MAX_SECOES_TABELA = 8;
 const MAX_SERIES_TABELA = 8;
 
 function sufixo_tipo_serie(tipo) {
-    return tipo === "distance" ? "m" : tipo === "time" ? "s" : "reps";
+    return (tipo === "meters" || tipo === "distance") ? "m" : (tipo === "seconds" || tipo === "time") ? "s" : "reps";
 }
 
+// os tipos são sempre os nomes das opções do <select> (senão, o select fica sem valor ao redesenhar a tabela).
+// nomes antigos já guardados (time, distance, metrers) passam para os nomes atuais.
 function normalizar_tipo_serie(tipo) {
-    if (tipo === "metrers" || tipo === "meters") return "distance";
-    if (tipo === "seconds") return "time";
+    if (tipo === "time") return "seconds";
+    if (tipo === "distance" || tipo === "metrers") return "meters";
     return TIPOS_SERIE.includes(tipo) ? tipo : TIPOS_SERIE[0];
 }
 
@@ -772,6 +964,25 @@ function criar_input_tabela(classe, valor) {
     return input;
 }
 
+function criar_botao_secao_tabela(linha, orientacao, indice) {
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.classList.add("ex_secao_acao");
+    botao.dataset.orientacao = orientacao;
+    botao.dataset.indice = String(indice);
+    botao.textContent = `Section ${indice + 1}`;
+    botao.setAttribute(
+        "aria-label",
+        `Open removal options for ${orientacao} Section ${indice + 1}`
+    );
+    botao.disabled = modo_leitura;
+    botao.addEventListener("click", event => {
+        event.stopPropagation();
+        pedir_confirmacao_remover_secao(linha, orientacao, indice, botao);
+    });
+    return botao;
+}
+
 // desenha a tabela a partir dos dados { secoes, series }
 function construir_tabela(linha, t) {
     t = normalizar_tabela(t);
@@ -802,7 +1013,10 @@ function construir_tabela(linha, t) {
     t.secoes.forEach((secao, i) => {
         const th_secao = document.createElement("th");
         th_secao.colSpan = 2;
-        th_secao.textContent = `Section ${i + 1}`;
+        const rotulo_secao = document.createElement("span");
+        rotulo_secao.classList.add("ex_secao_label");
+        rotulo_secao.textContent = `Section ${i + 1}`;
+        th_secao.append(rotulo_secao, criar_botao_secao_tabela(linha, "horizontal", i));
         linha_secoes.appendChild(th_secao);
 
         const th_reps = document.createElement("th");
@@ -839,9 +1053,11 @@ function construir_tabela(linha, t) {
         const th_secao = document.createElement("th");
         th_secao.classList.add("ex_th_secao_serie");
         const rotulo_secao = document.createElement("span");
-        rotulo_secao.classList.add("ex_rotulo_secao_serie");
+        rotulo_secao.classList.add("ex_rotulo_secao_serie", "ex_secao_label");
         rotulo_secao.textContent = `Section ${n + 1}`;
-        th_secao.appendChild(rotulo_secao);
+        const botao_secao = criar_botao_secao_tabela(linha, "vertical", n);
+        botao_secao.classList.add("ex_rotulo_secao_serie");
+        th_secao.append(rotulo_secao, botao_secao);
         tr.appendChild(th_secao);
 
         const td_sets = tr.insertCell();
@@ -855,7 +1071,18 @@ function construir_tabela(linha, t) {
             td_reps.classList.add("ex_cel_valor_serie");
             const input_reps = criar_input_tabela("ex_cel_reps", celula.reps);
             td_reps.appendChild(input_reps);
-            tr.insertCell().appendChild(criar_input_tabela("ex_cel_int", celula.intensidade));
+            const td_intensidade = tr.insertCell();
+            td_intensidade.classList.add("ex_cel_intensidade");
+            td_intensidade.dataset.secao = String(i);
+            const input_intensidade = criar_input_tabela("ex_cel_int", celula.intensidade);
+            const botao_percentagem = document.createElement("button");
+            botao_percentagem.type = "button";
+            botao_percentagem.className = "ex_cel_int_percentagem";
+            botao_percentagem.hidden = true;
+            botao_percentagem.addEventListener("click", () =>
+                mostrar_balao_valor_percentagem(botao_percentagem, linha)
+            );
+            td_intensidade.append(input_intensidade, botao_percentagem);
         });
     });
 
@@ -874,6 +1101,131 @@ function construir_tabela(linha, t) {
     if (botao_menos_serie) botao_menos_serie.disabled = t.series.length <= 1;
 
     atualizar_alerta_tabela(linha);
+}
+
+function atualizar_celulas_percentagem_readonly(linha, leitura) {
+    const unidades = [...linha.querySelectorAll(".ex_unidade_secao")].map(select => select.value);
+    const nome_exercicio = linha._exercicio?.nome ||
+        linha.querySelector(".ex_selecionado strong")?.textContent ||
+        linha.querySelector(".ex_selecionado")?.textContent.trim() ||
+        "";
+    const exercicio_dicionario = nome_exercicio
+        ? exercicio_dicionario_por_nome(nome_exercicio)
+        : null;
+    const unidade_pr = String(exercicio_dicionario?.pr_unidade || "").trim().toLowerCase();
+    const pr_permite_calculo = !UNIDADES_PR_SEM_CALCULO.has(unidade_pr);
+    linha.querySelectorAll(".ex_cel_intensidade").forEach(celula => {
+        const indice_secao = Number(celula.dataset.secao);
+        const input = celula.querySelector(".ex_cel_int");
+        const botao = celula.querySelector(".ex_cel_int_percentagem");
+        if (!input || !botao) return;
+        const mostrar_botao = leitura &&
+            pr_permite_calculo &&
+            unidades[indice_secao] === "%" &&
+            String(input.value).trim() !== "";
+        input.hidden = mostrar_botao;
+        botao.hidden = !mostrar_botao;
+        botao.disabled = !mostrar_botao;
+        if (mostrar_botao) {
+            botao.textContent = `${input.value}%`;
+            botao.setAttribute("aria-label", `Calculate ${input.value}% of this exercise RM`);
+            botao.setAttribute(
+                "aria-expanded",
+                String(botao === botao_calculo_percentagem_aberto)
+            );
+        }
+    });
+}
+
+function fechar_balao_valor_percentagem() {
+    if (botao_calculo_percentagem_aberto) {
+        botao_calculo_percentagem_aberto.setAttribute("aria-expanded", "false");
+        botao_calculo_percentagem_aberto = null;
+    }
+    const balao = document.getElementById("balao_valor_percentagem_treino");
+    if (balao) balao.hidden = true;
+}
+
+function calcular_valor_percentagem(linha, valor_percentagem) {
+    const nome_exercicio = linha._exercicio?.nome ||
+        linha.querySelector(".ex_selecionado strong")?.textContent ||
+        linha.querySelector(".ex_selecionado")?.textContent.trim() ||
+        "";
+    const exercicio_dicionario = nome_exercicio
+        ? exercicio_dicionario_por_nome(nome_exercicio)
+        : null;
+    const rm_inserido = String(linha.querySelector(".ex_rm_valor")?.value || "").trim();
+    const texto_base = rm_inserido || String(exercicio_dicionario?.pr_valor ?? "").trim();
+    if (!texto_base) {
+        return { erro: "No stipulated RM or exercise PR is available." };
+    }
+
+    const valor_base = Number(texto_base.replace(",", "."));
+    const percentagem = Number(String(valor_percentagem).replace(",", "."));
+    if (!Number.isFinite(valor_base) || valor_base < 0 ||
+        !Number.isFinite(percentagem) || percentagem < 0) {
+        return { erro: "The RM or percentage value is invalid." };
+    }
+
+    const unidade = String(
+        exercicio_dicionario?.pr_unidade ||
+        linha.querySelector(".ex_rm_unidade")?.textContent ||
+        ""
+    ).trim();
+    const valor = Number((valor_base * percentagem / 100).toPrecision(12));
+    const valor_formatado = valor.toLocaleString("en-US", { maximumFractionDigits: 3 });
+    return {
+        texto: `Raw value: ${valor_formatado}${unidade ? ` ${unidade}` : ""}`
+    };
+}
+
+function mostrar_balao_valor_percentagem(botao, linha) {
+    let balao = document.getElementById("balao_valor_percentagem_treino");
+    if (!balao) {
+        balao = document.createElement("div");
+        balao.id = "balao_valor_percentagem_treino";
+        balao.className = "ex_balao_rm_percentagem";
+        balao.setAttribute("role", "status");
+        balao.setAttribute("aria-live", "polite");
+        balao.hidden = true;
+        document.body.appendChild(balao);
+        document.addEventListener("click", evento => {
+            const alvo = evento.target;
+            if (alvo instanceof Element &&
+                (alvo.closest(".ex_cel_int_percentagem") || balao.contains(alvo))) return;
+            fechar_balao_valor_percentagem();
+        });
+        document.addEventListener("keydown", evento => {
+            if (evento.key === "Escape") fechar_balao_valor_percentagem();
+        });
+        document.addEventListener("scroll", fechar_balao_valor_percentagem, true);
+        window.addEventListener("resize", fechar_balao_valor_percentagem);
+    }
+    if (botao_calculo_percentagem_aberto === botao && !balao.hidden) {
+        fechar_balao_valor_percentagem();
+        return;
+    }
+
+    fechar_balao_valor_percentagem();
+    const calculo = calcular_valor_percentagem(linha, botao.textContent.replace(/%$/, ""));
+    balao.textContent = calculo.texto || calculo.erro;
+    balao.hidden = false;
+    botao_calculo_percentagem_aberto = botao;
+    botao.setAttribute("aria-expanded", "true");
+
+    const rect_botao = botao.getBoundingClientRect();
+    const largura = balao.offsetWidth;
+    const altura = balao.offsetHeight;
+    const left = Math.max(
+        8,
+        Math.min(window.innerWidth - largura - 8, rect_botao.left + rect_botao.width / 2 - largura / 2)
+    );
+    const top_anterior = rect_botao.top - altura - 8;
+    const top = top_anterior >= 8
+        ? top_anterior
+        : Math.min(window.innerHeight - altura - 8, rect_botao.bottom + 8);
+    balao.style.left = `${left}px`;
+    balao.style.top = `${Math.max(8, top)}px`;
 }
 
 // lê os dados que estão no ecrã
@@ -916,6 +1268,104 @@ function alterar_tabela(linha, acao) {
     }
 
     construir_tabela(linha, t);
+}
+
+let secao_a_remover = null;
+
+function obter_modal_remover_secao() {
+    let modal = document.getElementById("modal_remover_secao_tabela");
+    if (modal) return modal;
+
+    modal = document.createElement("div");
+    modal.id = "modal_remover_secao_tabela";
+    modal.className = "modal_limpar_treino_fundo";
+    modal.innerHTML = `
+        <div class="modal_limpar_treino_caixa modal_secao_tabela_caixa" role="alertdialog" aria-modal="true" aria-labelledby="modal_remover_secao_titulo">
+            <p id="modal_remover_secao_titulo"></p>
+            <div class="modal_limpar_treino_botoes">
+                <button type="button" id="cancelar_remover_secao">Cancel</button>
+                <button type="button" id="confirmar_remover_secao">Remove Section</button>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(modal);
+
+    document.getElementById("cancelar_remover_secao").addEventListener("click", () => {
+        fechar_modal_remover_secao(true);
+    });
+    document.getElementById("confirmar_remover_secao").addEventListener("click", confirmar_remover_secao);
+    modal.addEventListener("click", event => {
+        if (event.target === modal) fechar_modal_remover_secao(true);
+    });
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && modal.style.display === "flex") {
+            fechar_modal_remover_secao(true);
+        }
+    });
+    return modal;
+}
+
+function pedir_confirmacao_remover_secao(linha, orientacao, indice, acionador) {
+    if (modo_leitura || !linha.isConnected || acionador.disabled) return;
+    const tabela = ler_tabela(linha);
+    const total = orientacao === "horizontal" ? tabela.secoes.length : tabela.series.length;
+    if (indice < 0 || indice >= total) return;
+
+    secao_a_remover = { linha, orientacao, indice, acionador };
+    const modal = obter_modal_remover_secao();
+    const titulo = modal.querySelector("#modal_remover_secao_titulo");
+    const botao_remover = modal.querySelector("#confirmar_remover_secao");
+    titulo.textContent = total <= 1
+        ? `At least one ${orientacao} section must remain.`
+        : `Remove the entire ${orientacao} Section ${indice + 1}?`;
+    botao_remover.disabled = total <= 1;
+    modal.style.display = "flex";
+    modal.querySelector("#cancelar_remover_secao").focus();
+}
+
+function fechar_modal_remover_secao(restaurar_foco = false) {
+    const modal = document.getElementById("modal_remover_secao_tabela");
+    if (modal) modal.style.display = "none";
+    const acionador = secao_a_remover?.acionador;
+    secao_a_remover = null;
+    if (restaurar_foco && !modo_leitura && acionador?.isConnected && !acionador.disabled) {
+        acionador.focus();
+    }
+}
+
+function confirmar_remover_secao() {
+    if (!secao_a_remover) return;
+    const { linha, orientacao, indice } = secao_a_remover;
+    if (modo_leitura || !linha.isConnected) {
+        fechar_modal_remover_secao(false);
+        return;
+    }
+
+    const tabela = ler_tabela(linha);
+    const total = orientacao === "horizontal" ? tabela.secoes.length : tabela.series.length;
+    if (total <= 1) {
+        fechar_modal_remover_secao(false);
+        return;
+    }
+    if (orientacao === "horizontal") {
+        tabela.secoes.splice(indice, 1);
+        tabela.series.forEach(serie => serie.valores.splice(indice, 1));
+    } else {
+        tabela.series.splice(indice, 1);
+    }
+
+    construir_tabela(linha, tabela);
+    atualizar_alerta_tabela(linha);
+    fechar_modal_remover_secao(false);
+
+    const indice_seguinte = Math.min(
+        indice,
+        (orientacao === "horizontal" ? tabela.secoes.length : tabela.series.length) - 1
+    );
+    const foco_seguinte = [...linha.querySelectorAll(".ex_secao_acao")]
+        .find(botao => botao.dataset.orientacao === orientacao &&
+            Number(botao.dataset.indice) === indice_seguinte);
+    foco_seguinte?.focus();
 }
 
 // tabela "completamente vazia": nenhuma célula de reps nem de intensidade preenchida (as unidades não contam)
@@ -985,11 +1435,18 @@ function guardar_no_dicionario(linha) {
     const ex = linha._exercicio;
     if (!ex || !ex.nome) return;
 
-    retorno_para_edicao = { id_caixa: linha.id };
+    const existente = exercicio_dicionario_por_nome(ex.nome);
+    retorno_para_edicao = { id_caixa: linha.id, id_dicionario: existente ? existente.id : null };
 
     // esconde a tela de edição (o que já escreveste fica em memória) e abre o dicionário
     abrir_dicionario_exercicios();
     document.getElementById("botão_menu").style.display = "block";
+
+    if (existente) {
+        // já está no dicionário: abre essa entrada para edição ("Update Exercise")
+        iniciar_edicao_exercicio(existente.id);
+        return;
+    }
 
     // formulário "Add exercise" aberto, com o nome já preenchido
     limpar_formulario_exercicio();
@@ -1035,18 +1492,25 @@ if (typeof fechar_dicionario_exercicios === "function" && typeof guardar_exercic
 
     window.guardar_exercicio_dicionario = function() {
         const total_antes = exercicios_do_dicionario().length;
+        const id_em_edicao_antes = id_exercicio_em_edicao; // não é null quando estamos a atualizar uma entrada
         guardar_exercicio_original();
 
         if (!retorno_para_edicao) return;
 
         const lista = exercicios_do_dicionario();
-        if (lista.length > total_antes) { // exercício novo criado (se houve erros de validação, fica no formulário)
-            const novo = lista.reduce((a, b) => ((b.id || 0) > (a.id || 0) ? b : a));
-            const retorno = retorno_para_edicao;
-            retorno_para_edicao = null;
-            fechar_dicionario_original(false);
-            voltar_a_edicao_do_treino(retorno, novo);
-        }
+        const atualizacao = id_em_edicao_antes !== null;
+        // Atualização: o modo de edição termina (id volta a null) só quando a gravação foi feita.
+        // Criação: a lista cresce. Em ambos os casos, com erros de validação fica no formulário.
+        const gravado = atualizacao ? id_exercicio_em_edicao === null : lista.length > total_antes;
+        if (!gravado) return;
+
+        const entrada = atualizacao
+            ? lista.find(e => e.id === id_em_edicao_antes)
+            : lista.reduce((a, b) => ((b.id || 0) > (a.id || 0) ? b : a));
+        const retorno = retorno_para_edicao;
+        retorno_para_edicao = null;
+        fechar_dicionario_original(false);
+        voltar_a_edicao_do_treino(retorno, entrada || null);
     };
 }
 
@@ -1084,7 +1548,7 @@ function adicionar_exercicio(rolar = true, dados = null) {
             <div class="ex_rm">
                 <label>Stipulated daily RM:</label>
                 <input type="text" inputmode="decimal" class="ex_rm_valor" placeholder="number">
-                <select class="ex_rm_unidade" title="Unit of measure"></select>
+                <span class="ex_rm_unidade" aria-label="Stipulated RM unit"></span>
             </div>
         </div>
 
@@ -1150,21 +1614,14 @@ function adicionar_exercicio(rolar = true, dados = null) {
     const contador = linha.querySelector(".ex_contador");
     const atualizar_contador = () => { contador.textContent = `${textarea.value.length}/${MAX_CARACTERES_DETALHES}`; };
     textarea.addEventListener("input", atualizar_contador);
+    textarea.addEventListener("input", () => ajustar_altura_detalhes(textarea));
     atualizar_contador();
 
-    // stipulated daily RM: só números + unidade (as mesmas do dicionário)
+    // RM is numeric; its unit is displayed from the selected exercise's dictionary PR.
     const rm_valor = linha.querySelector(".ex_rm_valor");
-    const rm_unidade = linha.querySelector(".ex_rm_unidade");
-    unidades_de_medida().forEach(u => {
-        const opcao = document.createElement("option");
-        opcao.value = u;
-        opcao.textContent = u;
-        rm_unidade.appendChild(opcao);
-    });
     rm_valor.addEventListener("input", () => so_numeros(rm_valor));
     if (dados) {
         rm_valor.value = dados.rm_diario || "";
-        if (dados.rm_unidade) rm_unidade.value = dados.rm_unidade;
         so_numeros(rm_valor);
     }
 
@@ -1187,6 +1644,8 @@ function adicionar_exercicio(rolar = true, dados = null) {
     atualizar_sugestoes(linha);
 
     lista.appendChild(linha);
+    observar_altura_caixa(linha);
+    ajustar_altura_detalhes(textarea); // se a tela já está visível (ex.: exercício novo ou colado)
     renumerar_exercicios();
     atualizar_botao_agrupamento();
 
@@ -1302,6 +1761,19 @@ try {
     exercicio_copiado = null;
 }
 
+const CHAVE_TREINO_COPIADO = "treino_copiado";
+const CHAVE_ULTIMO_COPIADO = "ultimo_copiado";
+let treino_copiado = null; // { nome, itens: [...] } do último treino copiado
+let ultimo_copiado = null; // "exercicio" | "treino": o que foi copiado por último (é isso que o Paste cola)
+
+try {
+    treino_copiado = JSON.parse(localStorage.getItem(CHAVE_TREINO_COPIADO)) || null;
+    ultimo_copiado = localStorage.getItem(CHAVE_ULTIMO_COPIADO) || null;
+} catch (erro) {
+    treino_copiado = null;
+    ultimo_copiado = null;
+}
+
 // lê tudo o que o utilizador já definiu na caixa do exercício (mesmo formato com que o treino é guardado)
 function ler_dados_exercicio(linha) {
     const escolhido = linha._exercicio || { nome: "", categoria: "", musculo: "" };
@@ -1314,7 +1786,7 @@ function ler_dados_exercicio(linha) {
         musculo: escolhido.musculo,
         detalhes: linha.querySelector(".ex_textarea").value,
         rm_diario: linha.querySelector(".ex_rm_valor").value,
-        rm_unidade: linha.querySelector(".ex_rm_unidade").value,
+        rm_unidade: unidade_rm_da_linha(linha),
         tabela: ler_tabela(linha)
     }));
 }
@@ -1322,8 +1794,10 @@ function ler_dados_exercicio(linha) {
 function copiar_exercicio(linha) {
     const dados = ler_dados_exercicio(linha);
     exercicio_copiado = dados;
+    ultimo_copiado = "exercicio";
     try {
         localStorage.setItem(CHAVE_EXERCICIO_COPIADO, JSON.stringify(dados));
+        localStorage.setItem(CHAVE_ULTIMO_COPIADO, "exercicio");
     } catch (erro) {
         console.error("Unable to keep the copied exercise in browser storage:", erro);
     }
@@ -1333,6 +1807,10 @@ function copiar_exercicio(linha) {
 // "Paste": acrescenta no fim do treino uma caixa de exercício já preenchida com o exercício copiado
 function colar_exercicio() {
     if (modo_leitura) return;
+    if (ultimo_copiado === "treino") {
+        colar_treino();
+        return;
+    }
     if (!exercicio_copiado) {
         mostrar_notificacao("Nothing to paste yet. Copy an exercise first.");
         return;
@@ -1343,17 +1821,101 @@ function colar_exercicio() {
     mostrar_notificacao("Exercise pasted");
 }
 
-function abrir_notas_dia(dia, mes, ano) {
+// tudo o que está no ecrã do treino, com os mesmos campos com que o treino é guardado (menos a autoavaliação)
+function ler_itens_treino() {
+    const itens = [];
+    document.getElementById("lista_exercicios").querySelectorAll(".linha_exercicio, .linha_separador").forEach(linha => {
+        if (linha.classList.contains("linha_separador")) {
+            itens.push({
+                separador: true,
+                nome: linha.querySelector(".input_nome_sep").value.trim(),
+                horas: linha.querySelector(".input_horas_sep").value,
+                minutos: linha.querySelector(".input_minutos_sep").value
+            });
+            return;
+        }
+        itens.push({
+            ...ler_dados_exercicio(linha),
+            grupos_ligacao: [...linha._linksAgrupamento] // as ligações entre exercícios também se copiam
+        });
+    });
+    return itens;
+}
+
+function copiar_treino() {
+    const itens = ler_itens_treino();
+    if (itens.length === 0) {
+        mostrar_notificacao("Nothing to copy yet. Add a workout section or an exercise first.");
+        return;
+    }
+    const nomes = itens.filter(item => item.separador && item.nome).map(item => item.nome);
+    const dados = { nome: [...new Set(nomes)].join(" / "), itens };
+
+    treino_copiado = dados;
+    ultimo_copiado = "treino";
+    try {
+        localStorage.setItem(CHAVE_TREINO_COPIADO, JSON.stringify(dados));
+        localStorage.setItem(CHAVE_ULTIMO_COPIADO, "treino");
+    } catch (erro) {
+        console.error("Unable to keep the copied workout in browser storage:", erro);
+    }
+    mostrar_notificacao(dados.nome ? `Workout copied: ${dados.nome}` : "Workout copied");
+}
+
+// cola no fim do treino atual todos os separadores e exercícios copiados, com as ligações entre eles
+function colar_treino() {
+    if (!treino_copiado || !Array.isArray(treino_copiado.itens) || treino_copiado.itens.length === 0) {
+        mostrar_notificacao("Nothing to paste yet. Copy an exercise or a workout first.");
+        return;
+    }
+
+    const lista = document.getElementById("lista_exercicios");
+    // o separador inicial automático de um treino novo sai, para ficar só o(s) separador(es) do treino colado
+    // (se já tiver um nome escrito, mantém-se, para não perder o que foi escrito)
+    lista.querySelectorAll('.linha_separador[data-inicial="1"]').forEach(linha => {
+        if (!linha.querySelector(".input_nome_sep").value.trim()) linha.remove();
+    });
+    // cada ligação do treino copiado passa a uma ligação nova, para não se misturar com as que já existem
+    const ligacoes_novas = new Map();
+    const ligacao_nova = antiga => {
+        if (!ligacoes_novas.has(antiga)) {
+            ligacoes_novas.set(antiga, `ligacao_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
+        }
+        return ligacoes_novas.get(antiga);
+    };
+
+    JSON.parse(JSON.stringify(treino_copiado.itens)).forEach(item => {
+        if (item.separador) {
+            adicionar_separador(item.horas, item.minutos, false, item.nome || "");
+            return;
+        }
+        item.grupos_ligacao = (item.grupos_ligacao || []).map(ligacao_nova);
+        adicionar_exercicio(false, item);
+    });
+
+    renumerar_exercicios();
+    atualizar_botao_agrupamento();
+    atualizar_ligacoes_exercicios();
+    lista.scrollTop = lista.scrollHeight;
+    mostrar_notificacao("Workout pasted");
+}
+
+// somente_leitura = true: abre só para consulta (usado no "Search through time"): sem editar nem guardar
+function abrir_notas_dia(dia, mes, ano, somente_leitura = false) {
     dia_notas_atual = dia;
     mes_notas_atual = mes;
     ano_notas_atual = ano;
 
     const chave = chave_treino(dia, mes, ano);
     const nota_existente = notas_dia[chave];
+    const campo = document.getElementById("campo_notas_dia");
 
     document.getElementById("texto_titulo_notas_dia").textContent =
         `Notes for ${dia}/${mes}/${ano}`;
-    document.getElementById("campo_notas_dia").value = nota_existente ? nota_existente.notas : "";
+    campo.value = nota_existente ? nota_existente.notas : "";
+    campo.readOnly = somente_leitura;
+    document.getElementById("botao_guardar_notas_dia").hidden = somente_leitura;
+    document.getElementById("botao_cancelar_notas_dia").textContent = somente_leitura ? "Close" : "Cancel";
 
     document.getElementById("tela_notas_dia").style.display = "flex";
 }
@@ -1368,11 +1930,61 @@ function guardar_notas_dia() {
     fechar_notas_dia();
 }
 
+// true quando as notas foram abertas a partir do "Search through time" (e não do calendário)
+let notas_dia_vindas_da_busca = false;
+
 function fechar_notas_dia() {
+    const veio_da_busca = notas_dia_vindas_da_busca;
+    const veio_da_edicao = notas_dia_vindas_da_edicao;
     document.getElementById("tela_notas_dia").style.display = "none";
     dia_notas_atual = mes_notas_atual = ano_notas_atual = null;
-    regenerar_calendario();
+    notas_dia_vindas_da_busca = false;
+    notas_dia_vindas_da_edicao = false;
+    // só volta ao calendário se as notas tiverem sido abertas a partir dele;
+    // as que vêm da tela de edição fecham para o próprio treino (em modo leitura)
+    if (!veio_da_busca && !veio_da_edicao) regenerar_calendario();
+    atualizar_botao_notas_busca_tempo();
+    atualizar_botao_notas_treino();
 }
+
+/* botão "notas" do "Search through time": mostra as notas do treino que está a ser visto e abre-as */
+function atualizar_botao_notas_busca_tempo() {
+    const botao = document.getElementById("botao_notas_busca_tempo");
+    if (!botao) return;
+    const atual = treinos_resultado_busca_tempo[indice_treino_busca_tempo];
+    botao.hidden = !atual;
+    if (!atual) return;
+    const [ano, mes, dia] = atual.chave.split("-").map(Number);
+    const nota = notas_dia[atual.chave];
+    botao.style.color = nota && nota.notas && nota.notas.trim() ? "green" : "";
+    botao.title = `Notes for ${dia}/${mes}/${ano}`;
+}
+
+function abrir_notas_busca_tempo() {
+    const atual = treinos_resultado_busca_tempo[indice_treino_busca_tempo];
+    if (!atual) return;
+    const [ano, mes, dia] = atual.chave.split("-").map(Number);
+    abrir_notas_dia(dia, mes, ano, true); // só de leitura
+    notas_dia_vindas_da_busca = true;
+}
+
+// o "Search through time" (menu_exercicios.js) desenha cada treino com esta função: depois de desenhar, atualiza o botão
+const renderizar_treino_busca_tempo_base = renderizar_treino_busca_tempo;
+renderizar_treino_busca_tempo = function () {
+    fechar_balao_valor_percentagem();
+    renderizar_treino_busca_tempo_base();
+    document.querySelectorAll("#lista_treino_busca_tempo .linha_exercicio")
+        .forEach(linha => atualizar_celulas_percentagem_readonly(linha, true));
+    atualizar_botao_notas_busca_tempo();
+};
+
+// Escape com as notas abertas fecha só as notas, não o "Search through time" que está por baixo
+document.addEventListener("keydown", event => {
+    if (event.key !== "Escape") return;
+    if (document.getElementById("tela_notas_dia").style.display !== "flex") return;
+    fechar_notas_dia();
+    event.stopImmediatePropagation();
+}, true);
 
 function guardar_treino() {
     const container = document.getElementById("lista_exercicios");
@@ -1423,7 +2035,7 @@ function guardar_treino() {
             musculo: escolhido.musculo,
             detalhes: linha.querySelector(".ex_textarea").value,
             rm_diario: linha.querySelector(".ex_rm_valor").value,
-            rm_unidade: linha.querySelector(".ex_rm_unidade").value,
+            rm_unidade: unidade_rm_da_linha(linha),
             tabela: ler_tabela(linha)
         });
     });
@@ -1457,6 +2069,8 @@ function guardar_treino() {
         `Edit Workout - ${dia_atual}/${mes_atual}/${ano_atual}`;
     definir_modo_leitura(true);
     requestAnimationFrame(atualizar_ligacoes_exercicios);
+    estado_guardado_treino = estado_atual_treino(); // guardado: já não há alterações por guardar
+    atualizar_navegacao_treino(); // um treino novo passa a contar para as setas
     mostrar_notificacao("Workout saved");
 }
 
@@ -1559,7 +2173,6 @@ function confirmar_limpar_treino() {
     contador_exercicios = 0;
     contador_separadores = 0;
     fechar_confirmacao_limpar_treino();
-    fechar_tela_editar_treino();
 }
 
 (function ligar_modal_limpar_treino() {
@@ -1693,11 +2306,15 @@ function criar_preview_treino(treino) {
             if (ex.rm_diario) tooltip.push(`RM: ${ex.rm_diario} ${ex.rm_unidade || ""}`.trim());
             linha.title = tooltip.join("   ");
 
-            if (exercicio_com_tabela_vazia(ex)) {
+            const semNome = !String(ex.nome || "").trim();
+            const tabelaIncompleta = exercicio_com_tabela_vazia(ex);
+            if (semNome || tabelaIncompleta) {
                 const alerta = document.createElement("span");
                 alerta.classList.add("preview_alerta");
                 alerta.textContent = "!";
-                alerta.title = "The sets table has empty fields";
+                alerta.title = semNome && tabelaIncompleta
+                    ? "The exercise has no name and the sets table has empty fields"
+                    : semNome ? "The exercise has no name" : "The sets table has empty fields";
                 linha.appendChild(alerta);
             }
             linha.appendChild(nome);
@@ -1748,7 +2365,7 @@ function gerar_calendário() {
         topo_dia.classList.add("topo_dia");
         const botao_notas_dia = document.createElement('button');
         botao_notas_dia.classList.add('botao_notas_cal');
-        botao_notas_dia.textContent = "notas";
+        botao_notas_dia.textContent = "notes";
         const numero_dia = document.createElement("span");
         numero_dia.classList.add("numero_dia");
         numero_dia.textContent = i;
@@ -1821,6 +2438,18 @@ function abrir_calendario() {
     mostrar_acessorios_de_calendario()
 }
 
+function ir_para_mes_atual() {
+    const agora = new Date();
+    mes = agora.getMonth() + 1;
+    ano = agora.getFullYear();
+    regenerar_calendario();
+}
+
+function abrir_treino_atual_em_leitura() {
+    const agora = new Date();
+    abrir_dia(agora.getDate(), agora.getMonth() + 1, agora.getFullYear(), true, true);
+}
+
 function mudar_mes(op) {
     if (op === "+") {
         mes++;
@@ -1859,6 +2488,8 @@ function fechar_calendario() {
     const calendario = document.getElementById('calendario');
     calendario.style.display = "none";
     document.getElementById("botao_mes_anterior").style.display = "none";
+    document.getElementById("botao_home_calendario").style.display = "none";
+    document.getElementById("botao_target_calendario").style.display = "none";
     document.getElementById("botao_mes_seguinte").style.display = "none";
     const titulo = document.getElementById("titulo_calendario");
     titulo.style.display = "none";
@@ -1866,6 +2497,8 @@ function fechar_calendario() {
 
 function mostrar_acessorios_de_calendario() {
     document.getElementById("botao_mes_anterior").style.display = "block";
+    document.getElementById("botao_home_calendario").style.display = "block";
+    document.getElementById("botao_target_calendario").style.display = "block";
     document.getElementById("botao_mes_seguinte").style.display = "block";
     document.getElementById("titulo_calendario").style.display = "block";
 }
@@ -2195,6 +2828,22 @@ inicializar_autoavaliacao();
 inicializar_bloco_notas();
 inicializar_zoom_calendario_mobile();
 regenerar_calendario();
+
+// ao abrir a app, fica sempre no Workout schedule (calendário), nunca com a tela de edição de um treino
+function iniciar_no_calendario() {
+    const tela_editar = document.getElementById("tela_editar_treino");
+    tela_editar.style.display = "none";
+    tela_editar.classList.remove("modo_visualizacao_alvo");
+    treino_em_edicao = null;
+    retorno_para_edicao = null;
+    document.getElementById("botão_menu").style.display = "block";
+    abrir_calendario();
+}
+// as setas acompanham a tela de edição (abre, fecha, muda de modo) e as notas do dia (abre, fecha)
+new MutationObserver(atualizar_navegacao_treino).observe(document.getElementById("tela_editar_treino"), { attributes: true, attributeFilter: ["style", "class"] });
+new MutationObserver(atualizar_navegacao_treino).observe(document.getElementById("tela_notas_dia"), { attributes: true, attributeFilter: ["style"] });
+
+iniciar_no_calendario();
 
 const menu_principal = document.getElementById("botão_menu");
 menu_principal.querySelector("button").addEventListener("click", () => {

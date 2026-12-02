@@ -160,6 +160,11 @@
       gap: 10px;
     }
 
+    /* "Calculate weight or percentage": mais espaço entre a 1.ª linha de campos e a 2.ª (com as legendas) */
+    .calculadora_secao[aria-labelledby="titulo_calcular_peso_percentagem"] .calculadora_campos + .calculadora_campos {
+      margin-top: 8px;
+    }
+
     .calculadora_campos label {
       display: flex;
       flex-direction: column;
@@ -399,7 +404,7 @@
     }
 
     #calendario {
-      width: 1150px;
+      width: 1490px;
       background-color: rgb(209, 202, 202); 
 
       display: none;
@@ -547,24 +552,6 @@
       background-color: #2d6187;
     }
 
-    .simbolo_campos_vazios {
-      position: absolute;
-      top: 4px;
-      left: 4px;
-      background-color: #ff4757; 
-      color: white;
-      font-size: 11px;
-      font-weight: bold;
-      border-radius: 50%;
-      width: 18px;
-      height: 18px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-sizing: border-box;
-      cursor: default;
-  }
-
     .dia button {
       font-size: 12px;
       cursor: pointer;
@@ -605,7 +592,7 @@
 
     #botao_modo_treino {
       display: block;
-      margin: 20px 30px 0 15px;
+      margin: 20px 30px 0 30px;
       padding: 8px 16px;
       background-color: #2d6187;
       color: white;
@@ -616,11 +603,81 @@
       background-color: #24506f;
     }
 
+    /* botão de modo e "Copy workout" lado a lado */
+    .linha_modo_treino {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin: 20px 30px 0 30px;
+    }
+
+    .linha_modo_treino #botao_modo_treino {
+      margin: 0;
+    }
+
+    #botao_copiar_treino {
+      padding: 8px 16px;
+      background-color: #2d6187;
+      color: white;
+      font-weight: bold;
+    }
+
+    #botao_copiar_treino:hover {
+      background-color: #24506f;
+    }
+
+    /* botão "notes" do dia, à frente do Copy Workout (só em modo leitura); cor igual ao botão de notas da pesquisa no tempo */
+    #botao_notas_treino {
+      padding: 8px 16px;
+      background-color: #f0f0f0;
+      color: #1f3f57;
+      font-weight: bold;
+    }
+
+    #botao_notas_treino[hidden] {
+      display: none;
+    }
+
+    /* setas anterior/seguinte: ocupam o lugar do botão Menus e só aparecem com a tela de edição aberta
+       (o JS mostra-as com style.display = "flex"). Mesmo estilo das setas dos meses, mas mais pequenas e juntas */
+    #navegacao_treino {
+      display: none;
+      position: absolute;
+      top: 35px;   /* mesma posição do Menus */
+      left: 37px;
+      z-index: 1500;
+      gap: 4px;
+    }
+
+    #navegacao_treino button {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      font-size: 20px;
+      line-height: 1;
+      filter: brightness(0.88);
+    }
+
+    #navegacao_treino button:hover {
+      filter: brightness(0.78);
+    }
+
+    #navegacao_treino button:disabled {
+      opacity: 0.45;
+      cursor: default;
+      filter: none;
+    }
+
     #botao_fechar_tela_horas,
     #botão_fechar_tela_editar_treino {
         position: absolute;
         top: 10px;
         right: 10px;
+    }
+
+    #calendario_scroll {
+      display: contents;
     }
 
     #botao_mes_anterior,
@@ -632,6 +689,7 @@
       font-size: 24px;
       cursor: pointer;
       display: none;
+      z-index: 1;
     }
 
     #botao_mes_anterior {
@@ -640,11 +698,43 @@
     }
 
     #botao_mes_seguinte {
-      left: 1307px;
+      left: 1601px;
       filter: brightness(0.88);
     }
 
+    /* casa e alvo: em cima do calendário, ao lado do título (mês e ano), como no telemóvel.
+       Os símbolos são desenhados ao centro do botão (background-image) em vez de texto, porque os
+       símbolos de texto ⌂ e ◎ ficavam deslocados para a direita. */
+    #botao_home_calendario,
+    #botao_target_calendario {
+      position: absolute;
+      top: 72px;
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      font-size: 0;
+      background-repeat: no-repeat;
+      background-position: center;
+      background-size: 24px 24px;
+      cursor: pointer;
+      display: none;
+      z-index: 1;
+      filter: brightness(0.88);
+    }
+
+    #botao_home_calendario {
+      left: 556px; /* à esquerda do título (centro em 700px; o título mais largo tem cerca de 170px) */
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 11.5 12 4l9 7.5'/%3E%3Cpath d='M5.5 10v10h13V10'/%3E%3C/svg%3E");
+    }
+
+    #botao_target_calendario {
+      left: 804px; /* à direita do título */
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3C/svg%3E");
+    }
+
     #botao_mes_anterior:hover,
+    #botao_home_calendario:hover,
+    #botao_target_calendario:hover,
     #botao_mes_seguinte:hover {
       filter: brightness(0.78);
     }
@@ -691,10 +781,12 @@
         color: #1f3f57;
     }
 
+    /* checkbox e ponto ficam ao centro da linha do cabeçalho (o nome pode ocupar duas linhas) */
     .ex_agrupar_selecao {
         position: absolute;
-        top: 14px;
-        left: -40px;
+        top: 50%;
+        left: -56px;
+        transform: translateY(-50%);
         z-index: 2;
         display: block;
         width: 17px;
@@ -706,8 +798,9 @@
     .ex_ponto_ligacao {
         display: none;
         position: absolute;
-        top: 19px;
-        left: -35px;
+        top: 50%;
+        left: -51px;
+        transform: translateY(-50%);
         z-index: 2;
         width: 7px;
         height: 7px;
@@ -746,6 +839,7 @@
 
     /* o cabeçalho mantém o número, o alerta e o nome alinhados */
     .ex_topo {
+        position: relative; /* referência da checkbox e do ponto (ficam ao centro desta linha) */
         display: flex;
         align-items: center;
         gap: 8px;
@@ -960,8 +1054,9 @@
     }
 
     .ex_rm_unidade {
-        padding: 6px;
-        cursor: pointer;
+        display: inline-block;
+        padding: 6px 0;
+        cursor: default;
     }
 
     /* tabela de séries */
@@ -1011,6 +1106,32 @@
         white-space: nowrap;
     }
 
+    .ex_secao_acao {
+        padding: 1px 3px;
+        border: 0;
+        border-radius: 3px;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    .ex_secao_acao:hover:not(:disabled) {
+        background: rgba(45, 97, 135, 0.16);
+        text-decoration: underline;
+    }
+
+    .ex_secao_acao:focus-visible {
+        outline: 2px solid #17364d;
+        outline-offset: 1px;
+    }
+
+    #tela_editar_treino:not(.modo_leitura) .ex_secao_label,
+    #tela_editar_treino.modo_leitura .ex_secao_acao {
+        display: none;
+    }
+
     .ex_tabela td {
         padding: 2px;
     }
@@ -1035,11 +1156,11 @@
     }
 
     .ex_th_sets {
-        min-width: 58px;
+        min-width: 68px;
     }
 
     .ex_cel_sets {
-        width: 52px;
+        width: 62px;
         padding: 4px 2px;
         box-sizing: border-box;
         text-align: center;
@@ -1047,7 +1168,7 @@
 
     .ex_cel_reps,
     .ex_cel_int {
-        width: 56px;
+        width: 66px;
         padding: 4px;
         box-sizing: border-box;
         text-align: center;
@@ -1065,12 +1186,48 @@
     }
 
     .ex_cel_valor_serie .ex_cel_reps {
-        width: 42px;
+        width: 52px;
     }
 
-    .ex_sufixo_serie {
-        margin-left: 2px;
-        font-size: 10px;
+    .ex_cel_intensidade {
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    .ex_cel_int_percentagem:not([hidden]) {
+        display: inline-flex;
+        min-width: 44px;
+        min-height: 36px;
+        align-items: center;
+        justify-content: center;
+        padding: 3px 5px;
+        border: 0;
+        background: transparent;
+        color: #17364d;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .ex_balao_rm_percentagem {
+        position: fixed;
+        z-index: 8100;
+        max-width: calc(100vw - 16px);
+        box-sizing: border-box;
+        padding: 8px 11px;
+        border: 1px solid #17364d;
+        border-radius: 7px;
+        background: #fff;
+        color: #17364d;
+        box-shadow: 0 3px 12px rgba(0, 0, 0, 0.22);
+        font-size: 13px;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+        pointer-events: none;
+    }
+
+    .ex_balao_rm_percentagem[hidden] {
+        display: none;
     }
 
     .ex_unidade_secao {
@@ -1239,10 +1396,6 @@
         background: rgba(255, 255, 255, 0.55);
     }
 
-    #tela_editar_treino.modo_leitura .ex_sufixo_serie {
-        display: none !important;
-    }
-
     #tela_editar_treino.modo_leitura select {
         appearance: none;
         border: 0;
@@ -1265,6 +1418,11 @@
         box-shadow: none;
         color: #1f3f57;
         opacity: 1;
+    }
+
+    #tela_editar_treino.modo_visualizacao_alvo button:not(#botão_fechar_tela_editar_treino):not(.ex_numero):not(.ex_cel_int_percentagem),
+    #tela_editar_treino.modo_visualizacao_alvo .campo_autoavaliacao_treino {
+        display: none !important;
     }
 
     #tela_info_exercicio {
@@ -1313,6 +1471,40 @@
 
     #link_info_exercicio {
         color: #124e78;
+    }
+
+    #botao_grafico_exercicio_info {
+        width: 100%;
+        margin-top: 8px;
+        padding: 9px 12px;
+        border: 0;
+        border-radius: 8px;
+        background: #2d6187;
+        color: #fff;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    #botao_grafico_exercicio_info:hover {
+        background: #24506f;
+    }
+
+    #botao_grafico_exercicio_info[hidden] {
+        display: none !important;
+    }
+
+    #aviso_grafico_exercicio_info {
+        margin: 12px 0 0;
+        padding: 10px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.8);
+        color: #7a1d12;
+        font-size: 14px;
+        line-height: 1.4;
+    }
+
+    #aviso_grafico_exercicio_info[hidden] {
+        display: none !important;
     }
 
     #fechar_info_exercicio {
@@ -1447,7 +1639,7 @@
       flex-direction: column;
       padding: 20px;
       box-sizing: border-box;
-      z-index: 2000;
+      z-index: 8500; /* acima do "Search through time" (8000), que também pode estar aberto */
     }
 
     #campo_notas_dia {
@@ -1460,6 +1652,13 @@
       margin-bottom: 15px;
       font-family: Arial, sans-serif;
     }
+    /* notas abertas a partir do "Search through time": só de leitura */
+    #campo_notas_dia:read-only {
+      background: #e9eef2;
+      color: #4d6578;
+      cursor: default;
+    }
+
     .botoes_notas_dia {
       display: flex;
       justify-content: space-around;
@@ -2022,10 +2221,28 @@
       font-weight: bold;
     }
 
+    .modal_secao_tabela_caixa {
+     width: 340px;
+     padding: 16px;
+    }
+
+    .modal_secao_tabela_caixa p {
+     margin-bottom: 16px;
+     font-size: 15px;
+    }
+
     #cancelar_limpar_treino { background-color: #95a5a6; }
     #cancelar_limpar_treino:hover { background-color: #7f8c8d; }
     #confirmar_limpar_treino { background-color: #c0392b; }
     #confirmar_limpar_treino:hover { background-color: #a93226; }
+    #cancelar_remover_secao { background-color: #95a5a6; }
+    #cancelar_remover_secao:hover { background-color: #7f8c8d; }
+    #confirmar_remover_secao { background-color: #c0392b; }
+    #confirmar_remover_secao:hover:not(:disabled) { background-color: #a93226; }
+    #confirmar_remover_secao:disabled {
+     opacity: 0.55;
+     cursor: not-allowed;
+    }
 
     .nav_grupo_botoes {
       display: flex;
@@ -2319,6 +2536,7 @@
     .linha_input_pr {
       display: flex;
       gap: 6px;
+      align-items: center;
     }
 
     .linha_input_pr input {
@@ -2326,7 +2544,285 @@
     }
 
     .linha_input_pr select {
-      width: 110px;
+      width: 85px;
+      flex-shrink: 0;
+    }
+
+    #grupo_campo_pr .linha_input_pr input {
+      flex: 0 1 115px;
+      width: 115px;
+      min-width: 60px;
+    }
+
+    /* Botão Relate to */
+    .btn_relate_to {
+      flex-shrink: 0;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: bold;
+      color: #ffffff;
+      background: linear-gradient(135deg, #2d6187, #1a4a6e);
+      border: 1px solid #1a4a6e;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn_relate_to:hover {
+      background: linear-gradient(135deg, #3a7aa8, #2d6187);
+      box-shadow: 0 2px 8px rgba(45, 97, 135, 0.35);
+    }
+
+    .btn_relate_to:active {
+      transform: scale(0.97);
+    }
+
+    /* Info de relação (abaixo dos campos de PR) */
+    .relate_to_info {
+      font-size: 12px;
+      color: #2d6187;
+      margin-top: 4px;
+      padding: 4px 8px;
+      background: rgba(45, 97, 135, 0.08);
+      border-radius: 4px;
+      border-left: 3px solid #2d6187;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      width: fit-content;
+    }
+
+    .relate_to_info strong {
+      color: #1a4a6e;
+    }
+
+    .btn_unlink_pr {
+      padding: 2px 6px;
+      font-size: 11px;
+      font-weight: bold;
+      color: #c53030;
+      background: #fff5f5;
+      border: 1px solid #feb2b2;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn_unlink_pr:hover {
+      background: #fed7d7;
+    }
+
+    /* ===== Tela Relate to (Modal) ===== */
+    .relate_to_fundo {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 6100;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      box-sizing: border-box;
+      background: rgba(14, 31, 43, 0.45);
+      font-family: Arial, sans-serif;
+    }
+
+    .relate_to_janela {
+      display: flex;
+      flex-direction: column;
+      width: min(480px, 100%);
+      max-height: min(85vh, 650px);
+      max-height: min(85dvh, 650px);
+      overflow: hidden;
+      border: 2px solid white;
+      border-radius: 14px;
+      background: #f7fafc;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.4);
+    }
+
+    .relate_to_topo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 18px;
+      background: linear-gradient(135deg, #2d6187, #1a4a6e);
+      color: white;
+    }
+
+    .relate_to_topo h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: bold;
+      color: white;
+    }
+
+    .relate_to_topo button {
+      flex: 0 0 32px;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border: none;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.2);
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease;
+    }
+
+    .relate_to_topo button:hover {
+      background: rgba(255, 255, 255, 0.35);
+    }
+
+    .relate_to_pesquisa {
+      padding: 12px 16px 8px 16px;
+      background: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .relate_to_pesquisa input {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid #cbd5e0;
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: Arial, sans-serif;
+      box-sizing: border-box;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .relate_to_pesquisa input:focus {
+      border-color: #2d6187;
+      box-shadow: 0 0 0 2px rgba(45, 97, 135, 0.2);
+    }
+
+    .relate_to_lista {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 380px;
+      scrollbar-width: thin;
+    }
+
+    .relate_to_item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .relate_to_item:hover {
+      background: #edf2f7;
+      border-color: #2d6187;
+      transform: translateY(-1px);
+    }
+
+    .relate_to_item:active {
+      transform: translateY(0);
+    }
+
+    .relate_to_nome {
+      font-size: 13px;
+      font-weight: 600;
+      color: #2d3748;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .relate_to_alerta {
+      color: #e53e3e;
+      font-weight: bold;
+      font-size: 13px;
+      cursor: help;
+    }
+
+    .relate_to_pr {
+      font-size: 12px;
+      font-weight: 600;
+      color: #4a5568;
+      background: #edf2f7;
+      padding: 3px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .relate_to_vazio {
+      padding: 24px 16px;
+      text-align: center;
+      color: #718096;
+      font-size: 13px;
+      margin: 0;
+    }
+
+    .relate_to_acoes {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      padding: 10px 16px;
+      background: #ffffff;
+      border-top: 1px solid #e2e8f0;
+    }
+
+    .btn_relate_to_remover {
+      padding: 7px 14px;
+      font-size: 12px;
+      font-weight: bold;
+      color: #e53e3e;
+      background: #fff5f5;
+      border: 1px solid #feb2b2;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn_relate_to_remover:hover {
+      background: #fed7d7;
+    }
+
+    .relate_to_fechar {
+      padding: 7px 16px;
+      font-size: 12px;
+      font-weight: bold;
+      color: #4a5568;
+      background: #edf2f7;
+      border: 1px solid #cbd5e0;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .relate_to_fechar:hover {
+      background: #e2e8f0;
+    }
+
+    .badge_relate_to {
+      background: #ebf8ff;
+      color: #2b6cb0;
+      border: 1px solid #bee3f8;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
     }
 
     .linha_data_pr {
@@ -2397,8 +2893,13 @@
     }
 
     #data_treino_busca_tempo {
-      margin-right: auto;
+      margin-right: 0;
       font-size: 16px;
+    }
+
+    /* as setas ficam à direita (a data e o botão "notas" ficam juntos à esquerda) */
+    #treino_busca_tempo_mais_antigo {
+      margin-left: auto;
     }
 
     .busca_tempo_data_nav button {
@@ -2409,9 +2910,34 @@
       line-height: 1;
     }
 
+    #botao_adicionar_exercicio_rastreado_grafico:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    .tracking_exercicios_vazio {
+      margin: 0;
+      font-weight: bold;
+    }
+
     .busca_tempo_data_nav button:disabled {
       cursor: default;
       opacity: 0.45;
+    }
+
+    /* botão "notas" do treino mostrado, à frente da data (sobrepõe os tamanhos das setas, também no telemóvel) */
+    .busca_tempo_data_nav #botao_notas_busca_tempo {
+      flex: 0 0 auto;
+      width: auto;
+      height: 28px;
+      padding: 0 10px;
+      font-size: 12px;
+      font-weight: bold;
+      color: #1f3f57;
+    }
+
+    .busca_tempo_data_nav #botao_notas_busca_tempo[hidden] {
+      display: none;
     }
 
     .busca_tempo_conteudo {
@@ -2487,10 +3013,6 @@
       padding-left: 0;
       padding-right: 0;
       cursor: default;
-    }
-
-    .busca_tempo_conteudo .ex_sufixo_serie {
-      display: none !important;
     }
 
     .linha_label_desc {
@@ -2927,4 +3449,1400 @@
 
     #tela_editar_treino.modo_leitura .ex_topo {
         padding-right: 38px;
+    }
+
+    /* ==========================================================================
+       ECRÃ GRAPHICS (menu_graficos.js): ecrã em branco, cartões dos gráficos e janela Create graphic
+       ========================================================================== */
+
+    /* com o ecrã Graphics aberto: a página não rola (Menus, Note Block e Calc são absolutos e sairiam do sítio),
+       e as setas do treino não aparecem por cima dele */
+    body.modo_graficos {
+        overflow: hidden;
+    }
+
+    body.modo_graficos #navegacao_treino {
+        display: none !important;
+    }
+
+    /* ecrã em branco: tapa o calendário e a tela de edição, mas não os botões Menus / Note Block / Calc (z-index 1500) */
+    #tela_graficos {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 1200;
+        overflow: hidden;
+        background: #fff;
+        font-family: Arial, sans-serif;
+    }
+
+    #botoes_adicionar_graficos {
+        position: absolute;
+        top: 80px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+    }
+
+    #botoes_adicionar_graficos button {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1px;
+        padding: 6px 12px;
+        border: 0;
+        border-radius: 8px;
+        background: #174e78;
+        color: #fff;
+        font-size: 13px;
+        font-weight: bold;
+        line-height: 1.15;
+        cursor: pointer;
+    }
+
+    #botoes_adicionar_graficos button:hover {
+        background: #103c60;
+    }
+
+    /* lista dos gráficos: desliza na vertical, por baixo dos botões do topo, perto das margens do ecrã */
+    #lista_graficos {
+        position: absolute;
+        top: 145px;
+        left: 28px;
+        right: 28px;
+        bottom: 24px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding: 4px 4px 8px;
+        box-sizing: border-box;
+    }
+
+    /* ecrãs grandes: dois gráficos lado a lado em cada linha (1.º à esquerda, 2.º à direita, 3.º à esquerda da linha seguinte...) */
+    @media (min-width: 900px) {
+        #lista_graficos {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            align-content: start;
+            gap: 14px;
+        }
+    }
+
+    .grafico_item {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+    }
+
+    .grafico_controlos_mover {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        min-height: 22px;
+    }
+
+    .grafico_mover {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 22px;
+        padding: 0;
+        border: 1px solid rgba(45, 97, 135, 0.45);
+        border-radius: 5px;
+        background: #f4f7f9;
+        color: #17364d;
+        font-size: 15px;
+        line-height: 1;
+        cursor: pointer;
+    }
+
+    .grafico_mover:hover:not(:disabled) {
+        background: #fff;
+    }
+
+    .grafico_mover:disabled {
+        opacity: 0.35;
+        cursor: default;
+    }
+
+    @media (max-width: 899px) {
+        .grafico_mover[data-direcao="left"],
+        .grafico_mover[data-direcao="right"] {
+            display: none;
+        }
+    }
+
+    .cartao_grafico {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        min-width: 0;
+        box-sizing: border-box;
+        padding: 14px 16px 16px;
+        border: 2px solid rgba(45, 97, 135, 0.55);
+        border-radius: 18px;
+        background: linear-gradient(160deg, rgb(160, 205, 222), rgb(132, 180, 200));
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+        color: #17364d;
+    }
+
+    .cartao_grafico_topo {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+    }
+
+    .cartao_grafico_titulo {
+        flex: 1 1 auto;
+        min-width: 0;
+        margin: 0;
+        font-size: 17px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .grafico_botao_info {
+        flex-shrink: 0;
+    }
+
+    .grafico_botao_descricao {
+        flex-shrink: 0;
+        padding: 3px 8px;
+        border: 1px solid rgba(45, 97, 135, 0.45);
+        border-radius: 6px;
+        background: #f4f7f9;
+        color: #17364d;
+        font-size: 12px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    .grafico_botao_descricao:hover {
+        background: #fff;
+    }
+
+    .grafico_botao_ocultar,
+    .grafico_botao_mostrar,
+    .grafico_botao_linhas {
+        border-color: #174e78;
+        background: #174e78;
+        color: #fff;
+    }
+
+    .grafico_botao_ocultar:hover,
+    .grafico_botao_mostrar:hover,
+    .grafico_botao_linhas:hover {
+        background: #103c60;
+        color: #fff;
+    }
+
+    .grafico_botao_linhas {
+        flex-shrink: 0;
+        padding: 3px 7px;
+        border: 1px solid #174e78;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    .grafico_ocultos {
+        grid-column: 1 / -1;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-width: 0;
+        padding: 10px;
+        border: 1px solid rgba(45, 97, 135, 0.45);
+        border-radius: 12px;
+        background: rgba(160, 205, 222, 0.4);
+    }
+
+    .grafico_pesquisa_ocultos {
+        width: min(100%, 420px);
+        box-sizing: border-box;
+        padding: 7px 10px;
+        border: 1px solid rgba(45, 97, 135, 0.55);
+        border-radius: 7px;
+        font: inherit;
+    }
+
+    .grafico_lista_ocultos {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+    }
+
+    .grafico_oculto_item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        padding: 6px 8px;
+        border: 1px solid rgba(45, 97, 135, 0.35);
+        border-radius: 7px;
+        background: rgba(255, 255, 255, 0.72);
+    }
+
+    .grafico_oculto_nome {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-weight: bold;
+    }
+
+    .grafico_ocultos_sem_resultados {
+        margin: 0;
+        color: #17364d;
+        font-size: 13px;
+    }
+
+    /* janelas +Info, Remove graph e outras confirmações: mesma caixa */
+    #tela_descricao_grafico,
+    #tela_remover_grafico,
+    #tela_item_grafico,
+    #tela_remover_item_grafico,
+    #tela_input_valor_grafico,
+    #tela_confirmar_remover_ponto_por_data_grafico,
+    #tela_adicionar_exercicio_rastreado_grafico {
+        display: none;
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 1400;
+        flex-direction: column;
+        gap: 10px;
+        box-sizing: border-box;
+        width: min(460px, calc(100vw - 36px));
+        padding: 20px;
+        border-radius: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        background: linear-gradient(160deg, rgb(160, 205, 222), rgb(132, 180, 200));
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+        color: #fff;
+        font-family: Arial, sans-serif;
+    }
+
+    #titulo_descricao_grafico,
+    #titulo_remover_grafico,
+    #titulo_item_grafico,
+    #titulo_remover_item_grafico,
+    #titulo_input_valor_grafico,
+    #titulo_confirmar_remover_ponto_por_data_grafico,
+    #titulo_adicionar_exercicio_rastreado_grafico {
+        margin: 0;
+        font-size: 20px;
+        font-weight: bold;
+        text-align: center;
+    }
+
+    #tela_item_grafico > label {
+        font-size: 14px;
+        font-weight: bold;
+    }
+
+    #aviso_remover_grafico {
+        margin: 0;
+        padding: 10px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.8);
+        color: #7a1d12;
+        font-size: 14px;
+        line-height: 1.4;
+    }
+
+    #aviso_remover_item_grafico,
+    #aviso_confirmar_remover_ponto_por_data_grafico {
+        margin: 0;
+        padding: 10px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.8);
+        color: #7a1d12;
+        font-size: 14px;
+        line-height: 1.4;
+    }
+
+    .simbolo_aviso {
+        font-size: 16px;
+    }
+
+    .acoes_remover_grafico {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+    }
+
+    .acoes_remover_grafico button {
+        padding: 7px 16px;
+        border: none;
+        border-radius: 8px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    #botao_cancelar_remover_grafico {
+        background-color: #f4f7f9;
+        color: #17364d;
+    }
+
+    #botao_confirmar_remover_grafico {
+        background-color: #c0392b;
+        color: #fff;
+    }
+
+    #botao_confirmar_remover_grafico:hover {
+        background-color: #a93226;
+    }
+
+    #botao_cancelar_remover_ponto_por_data_grafico {
+        background-color: #f4f7f9;
+        color: #17364d;
+    }
+
+    #botao_confirmar_remover_ponto_por_data_grafico {
+        background-color: #c0392b;
+        color: #fff;
+    }
+
+    #botao_confirmar_remover_ponto_por_data_grafico:hover {
+        background-color: #a93226;
+    }
+
+    #nome_remover_grafico,
+    #nome_remover_item_grafico {
+        margin: 0;
+        font-size: 15px;
+        font-weight: bold;
+        text-align: center;
+        color: #17364d;
+    }
+
+    #rotulo_editar_nome_descricao_grafico,
+    #rotulo_editar_descricao_grafico {
+        color: #17364d;
+        font-size: 14px;
+        font-weight: bold;
+    }
+
+    #campo_editar_nome_descricao_grafico {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 8px 10px;
+        border: 1px solid rgba(45, 97, 135, 0.45);
+        border-radius: 6px;
+        background: #fff;
+        color: #222;
+        font: inherit;
+        font-size: 14px;
+        text-align: center;
+        font-weight: bold;
+    }
+
+    #campo_editar_nome_descricao_grafico[readonly] {
+        cursor: default;
+    }
+
+    #erro_descricao_grafico {
+        margin: 0;
+        color: #9b1c1c;
+        font-size: 13px;
+        font-weight: bold;
+    }
+
+    #rotulo_editar_nome_descricao_grafico[hidden],
+    #rotulo_editar_descricao_grafico[hidden],
+    #campo_editar_nome_descricao_grafico[hidden],
+    #erro_descricao_grafico[hidden] {
+        display: none !important;
+    }
+
+    #botao_fechar_descricao_grafico {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background-color: rgba(255, 255, 255, 0.85);
+        font-weight: bold;
+    }
+
+    #texto_descricao_grafico {
+        min-height: 90px;
+        margin: 0;
+        padding: 10px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.75);
+        color: #17364d;
+        font-size: 14px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    #texto_descricao_grafico.sem_descricao {
+        font-style: italic;
+        color: #4a6b80;
+    }
+
+    #campo_editar_descricao_grafico {
+        width: 100%;
+        min-height: 130px;
+        box-sizing: border-box;
+        padding: 8px 10px;
+        border: 1px solid rgba(255, 255, 255, 0.55);
+        border-radius: 6px;
+        background: #fff;
+        color: #222;
+        font: inherit;
+        font-size: 14px;
+        resize: vertical;
+    }
+
+    .acoes_descricao_grafico {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+    }
+
+    .acoes_descricao_grafico button {
+        padding: 7px 16px;
+        border: none;
+        border-radius: 8px;
+        background-color: #2d6187;
+        color: #fff;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    .acoes_descricao_grafico button:hover {
+        background-color: #24506f;
+    }
+
+    .acoes_item_grafico {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+    }
+
+    .acoes_item_grafico button {
+        padding: 7px 16px;
+        border: 0;
+        border-radius: 8px;
+        background: #2d6187;
+        color: #fff;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    #botao_cancelar_item_grafico {
+        background: #f4f7f9;
+        color: #17364d;
+    }
+
+    #campo_nome_item_grafico {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 8px 10px;
+        border: 1px solid rgba(255, 255, 255, 0.55);
+        border-radius: 6px;
+        background: #fff;
+        color: #222;
+        font: inherit;
+        font-size: 14px;
+    }
+
+    #erro_item_grafico {
+        display: none;
+        margin: 0;
+        color: #9b1c1c;
+        font-size: 13px;
+        font-weight: bold;
+    }
+
+    #form_input_valor_grafico {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    #form_input_valor_grafico > label,
+    #form_input_valor_grafico fieldset > label,
+    .grafico_campos_data label {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        color: #17364d;
+        font-size: 14px;
+        font-weight: bold;
+    }
+
+    #form_input_valor_grafico select,
+    #form_input_valor_grafico input {
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+        padding: 8px 10px;
+        border: 1px solid rgba(45, 97, 135, 0.45);
+        border-radius: 6px;
+        background: #fff;
+        color: #222;
+        font: inherit;
+        font-size: 14px;
+    }
+
+    #form_input_valor_grafico fieldset {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px 10px;
+        min-width: 0;
+        margin: 0;
+        padding: 10px;
+        border: 1px solid rgba(45, 97, 135, 0.35);
+        border-radius: 8px;
+    }
+
+    #form_input_valor_grafico fieldset[hidden] {
+        display: none;
+    }
+
+    #campos_valor_unico_grafico {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .grafico_campos_data {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px 10px;
+    }
+
+    #erro_input_valor_grafico {
+        display: none;
+        margin: 0;
+        color: #9b1c1c;
+        font-size: 13px;
+        font-weight: bold;
+    }
+
+    .acoes_input_valor_grafico {
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+    }
+
+    .acoes_input_valor_grafico button {
+        flex: 1 1 0;
+        min-width: 70px;
+        max-width: 110px;
+        padding: 8px 10px;
+        border: 0;
+        border-radius: 8px;
+        background: #2d6187;
+        color: #fff;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    #botao_cancelar_input_valor_grafico {
+        background: #f4f7f9;
+        color: #17364d;
+    }
+
+    #botao_remover_ponto_por_data_grafico {
+        background: #c0392b;
+        color: #fff;
+    }
+
+    #botao_remover_ponto_por_data_grafico:hover {
+        background: #a93226;
+    }
+
+    .acoes_input_valor_grafico button[hidden] {
+        display: none !important;
+    }
+
+    #botao_cancelar_descricao_grafico {
+        background-color: #f4f7f9 !important;
+        color: #17364d !important;
+    }
+
+    #tela_grafico_exercicio_temporario {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 4500;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+        padding: 20px;
+        background: rgba(14, 31, 43, 0.72);
+        font-family: Arial, sans-serif;
+    }
+
+    .grafico_exercicio_temporario_janela {
+        position: relative;
+        width: min(940px, 100%);
+        max-height: 100%;
+        overflow: auto;
+        box-sizing: border-box;
+        padding: 42px 22px 20px;
+        border: 2px solid #fff;
+        border-radius: 14px;
+        background: linear-gradient(160deg, rgb(160, 205, 222), rgb(132, 180, 200));
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+    }
+
+    .grafico_exercicio_temporario_titulo {
+        margin: 0 42px 12px 0;
+        color: #17364d;
+        font-size: 20px;
+        line-height: 1.2;
+        overflow-wrap: anywhere;
+    }
+
+    #area_grafico_exercicio_temporario {
+        height: clamp(220px, 55vh, 440px) !important;
+        padding: 0;
+    }
+
+    #botao_fechar_grafico_exercicio_temporario {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        width: 30px;
+        height: 30px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: #f4f7f9;
+        color: #17364d;
+        font-size: 16px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    /* o gráfico: eixo Y à esquerda (nome e valores), área dos pontos e linhas, e eixo X em baixo (dias e nome) */
+    .grafico_area {
+        display: grid;
+        grid-template-columns: 22px 46px minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr) 20px 22px;
+        height: 300px;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    .grafico_eixo_y {
+        grid-column: 1;
+        grid-row: 1;
+        position: relative;
+    }
+
+    .grafico_eixo_y span {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%) rotate(-90deg);
+        white-space: nowrap;
+        font-size: 12px;
+        font-weight: bold;
+        color: #2d6187;
+    }
+
+    .grafico_marcas_y {
+        grid-column: 2;
+        grid-row: 1;
+        position: relative;
+    }
+
+    .grafico_marca_y {
+        position: absolute;
+        right: 6px;
+        transform: translateY(50%);
+        font-size: 11px;
+        line-height: 1;
+        color: #17364d;
+        white-space: nowrap;
+    }
+
+    .grafico_plano {
+        grid-column: 3;
+        grid-row: 1;
+        position: relative;
+        min-width: 0;
+        border-left: 2px solid #2d6187;
+        border-bottom: 2px solid #2d6187;
+        border-radius: 0 10px 0 0;
+        background: rgba(255, 255, 255, 0.45);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        .grafico_plano {
+            cursor: grab;
+        }
+
+        .grafico_plano.grafico_arrastando {
+            cursor: grabbing;
+            user-select: none;
+        }
+    }
+
+    .grafico_grade {
+        position: absolute;
+        left: 0;
+        right: 0;
+        border-top: 1px dashed rgba(45, 97, 135, 0.28);
+    }
+
+    /* as linhas são cortadas pela área do gráfico (as que saem dos 10 dias não se veem) */
+    .grafico_linhas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        pointer-events: none;
+    }
+
+    .grafico_rotulos_linha {
+        position: absolute;
+        z-index: 1;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+    }
+
+    .grafico_linha_percentagem {
+        position: absolute;
+        transform-origin: center;
+        color: #17364d;
+        font-family: Arial, sans-serif;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1;
+        white-space: nowrap;
+        text-shadow:
+            -1px -1px 0 #c5dce5,
+            1px -1px 0 #c5dce5,
+            -1px 1px 0 #c5dce5,
+            1px 1px 0 #c5dce5;
+        pointer-events: none;
+    }
+
+    .ponto_grafico {
+        position: absolute;
+        z-index: 2;
+        width: 11px;
+        height: 11px;
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        appearance: none;
+        border: 2px solid #fff;
+        border-radius: 50%;
+        background: var(--ponto-cor, #17364d);
+        box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+        transform: translate(-50%, 50%);
+        transition: none;
+        cursor: pointer;
+    }
+
+    .grafico_valor_ponto {
+        position: absolute;
+        z-index: 4;
+        transform: translateX(-50%);
+        padding: 2px 4px;
+        border: 1px solid rgba(23, 54, 77, 0.35);
+        border-radius: 4px;
+        background: rgba(255, 255, 255, 0.95);
+        color: #17364d;
+        font-size: 11px;
+        font-weight: bold;
+        line-height: 1.1;
+        white-space: nowrap;
+        pointer-events: none;
+    }
+
+    .grafico_area.remover_ponto .ponto_grafico:not(:disabled) {
+        cursor: pointer;
+    }
+
+    .ponto_grafico:hover,
+    .ponto_grafico:active {
+        background-color: var(--ponto-cor, #17364d);
+        box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+        filter: none;
+        transform: translate(-50%, 50%);
+    }
+
+    .ponto_grafico.selecionado {
+        background: #c0392b;
+        box-shadow: 0 0 0 3px rgba(192, 57, 43, 0.35);
+    }
+
+    .grafico_marcas_x {
+        grid-column: 3;
+        grid-row: 2;
+        display: flex;
+        min-width: 0;
+    }
+
+    .grafico_marca_x {
+        flex: 1 1 0;
+        min-width: 0;
+        overflow: hidden;
+        text-align: center;
+        font-size: 11px;
+        line-height: 20px;
+        color: #17364d;
+        white-space: nowrap;
+    }
+
+    .grafico_eixo_x {
+        grid-column: 3;
+        grid-row: 3;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        font-weight: bold;
+        color: #2d6187;
+    }
+
+    /* setas Earlier / Later e intervalo de dias */
+    .grafico_navegacao {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .grafico_intervalo {
+        font-size: 13px;
+        font-weight: bold;
+        white-space: nowrap;
+    }
+
+    .grafico_seta {
+        padding: 6px 12px;
+        border: 1px solid rgba(45, 97, 135, 0.4);
+        border-radius: 8px;
+        background: #f4f7f9;
+        color: #17364d;
+        font-size: 13px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    .grafico_seta:hover:not(:disabled) {
+        background: #fff;
+    }
+
+    .grafico_seta:disabled {
+        opacity: 0.4;
+        cursor: default;
+    }
+
+    .grafico_painel_itens {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-height: 0;
+        padding: 0;
+        background: transparent;
+    }
+
+    .grafico_itens {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+    }
+
+    .grafico_item_container {
+        min-width: 0;
+        padding: 5px 7px;
+        border: 1px solid rgba(23, 54, 77, 0.12);
+        border-radius: 6px;
+        background: rgba(45, 97, 135, 0.12);
+    }
+
+    .grafico_item_linha,
+    .grafico_item_identificacao,
+    .grafico_item_acoes,
+    .grafico_item_adicoes {
+        display: flex;
+        align-items: center;
+        min-width: 0;
+    }
+
+    .grafico_item_linha {
+        justify-content: space-between;
+        gap: 10px;
+        min-height: 24px;
+    }
+
+    .grafico_item_identificacao,
+    .grafico_item_acoes,
+    .grafico_item_adicoes {
+        gap: 5px;
+    }
+
+    .grafico_item_nome {
+        min-width: 0;
+        overflow: hidden;
+        font-size: 13px;
+        font-weight: bold;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .grafico_item_visibilidade {
+        flex: 0 0 14px;
+        width: 14px;
+        height: 14px;
+        padding: 0;
+        border: 1px solid rgba(23, 54, 77, 0.75);
+        border-radius: 50%;
+        background: var(--item-cor);
+        cursor: pointer;
+    }
+
+    .grafico_item_visibilidade[aria-pressed="false"] {
+        opacity: 0.3;
+    }
+
+    .grafico_item_mudar_nome,
+    .grafico_item_input,
+    .grafico_item_replicar,
+    .grafico_item_linhas,
+    .grafico_item_remover,
+    .grafico_item_adicionar {
+        border: 0;
+        border-radius: 3px;
+        font-size: 12px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    .grafico_item_mudar_nome {
+        padding: 3px 6px;
+        background: #188f88;
+        color: #102f37;
+        white-space: nowrap;
+    }
+
+    .grafico_item_acoes {
+        flex: 0 0 auto;
+        justify-content: flex-end;
+    }
+
+    .grafico_item_input,
+    .grafico_item_replicar,
+    .grafico_item_linhas,
+    .grafico_item_remover {
+        min-width: 74px;
+        padding: 4px 8px;
+        background: #118f89;
+        color: #092d32;
+    }
+
+    .grafico_item_replicar:disabled {
+        opacity: 0.45;
+        cursor: default;
+    }
+
+    .grafico_botao_linhas:not(.grafico_botao_linhas_sentimento) {
+        background: #118f89;
+        color: #092d32;
+    }
+
+    .grafico_botao_linhas_sentimento:hover {
+        background: #103c60;
+        color: #fff;
+    }
+
+    .grafico_item_linhas.ativo,
+    .grafico_botao_linhas.ativo {
+        background: #075e59;
+        color: #fff;
+    }
+
+    .grafico_item_adicoes {
+        align-self: flex-start;
+    }
+
+    .grafico_item_adicionar {
+        width: 20px;
+        height: 20px;
+        padding: 0;
+        border: 1px solid #17364d;
+        background: rgba(255, 255, 255, 0.55);
+        color: #17364d;
+        font-size: 16px;
+        line-height: 1;
+    }
+
+    .grafico_item_adicionar:disabled {
+        opacity: 0.4;
+        cursor: default;
+    }
+
+    /* Rodapé: apenas as ações de remoção ficam no cartão. */
+    .grafico_formulario {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 8px;
+        padding-top: 10px;
+        border-top: 1px solid rgba(45, 97, 135, 0.3);
+    }
+
+    .grafico_acoes {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 8px;
+    }
+
+    .grafico_botao_acao {
+        padding: 8px 16px;
+        border: none;
+        border-radius: 8px;
+        background-color: #2d6187;
+        color: #fff;
+        font-size: 14px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    .grafico_botao_acao:hover {
+        background-color: #24506f;
+    }
+
+    .grafico_botao_linhas:not(.grafico_botao_linhas_sentimento):hover {
+        background: #0c7772;
+    }
+
+    .grafico_botao_linhas.ativo:hover {
+        background: #064b47;
+    }
+
+    /* seleção ativa: vermelho; pontos selecionados: confirmação verde */
+    .grafico_remover_ponto.ativo {
+        background-color: #c0392b;
+    }
+
+    .grafico_remover_ponto.ativo:hover {
+        background-color: #a93226;
+    }
+
+    .grafico_remover_ponto.confirmar {
+        background-color: #1e8e3e;
+    }
+
+    .grafico_remover_ponto.confirmar:hover {
+        background-color: #187333;
+    }
+
+    .grafico_erro {
+        margin: 0;
+        padding: 6px 8px;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.75);
+        color: #9b1c1c;
+        font-size: 13px;
+        font-weight: bold;
+    }
+
+    .grafico_erro:empty {
+        display: none;
+    }
+
+    /* janela Create graphic: quadrada, do mesmo estilo da janela de edição e sempre inteira no ecrã */
+    #tela_criar_grafico {
+        display: none;
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 1400;   /* acima do ecrã Graphics (1200), abaixo do Menus / Note Block / Calc (1500) */
+        flex-direction: column;
+        box-sizing: border-box;
+        width: min(500px, calc(100vmin - 36px));
+        aspect-ratio: 1 / 1;
+        padding: 20px;
+        border-radius: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        background: linear-gradient(160deg, rgb(160, 205, 222), rgb(132, 180, 200));
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+        color: #fff;
+        font-family: Arial, sans-serif;
+    }
+
+    #tela_criar_grafico.modo_custom {
+        width: min(420px, calc(100vw - 36px));
+        min-height: 190px;
+        aspect-ratio: auto;
+    }
+
+    #tela_criar_grafico,
+    #tela_item_grafico,
+    #tela_input_valor_grafico {
+        border: 1px solid #24506f;
+    }
+
+    #tela_criar_grafico [hidden] {
+        display: none !important;
+    }
+
+    #tela_tracking_exercicios_grafico [hidden],
+    #tela_adicionar_exercicio_rastreado_grafico [hidden] {
+        display: none !important;
+    }
+
+    #tela_tracking_exercicios_grafico {
+        display: none;
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 1400;
+        flex-direction: column;
+        box-sizing: border-box;
+        gap: 14px;
+        width: min(680px, calc(100vw - 36px));
+        min-height: min(390px, calc(100vh - 36px));
+        max-height: calc(100vh - 36px);
+        overflow-y: auto;
+        padding: 18px 22px 22px;
+        border: 2px solid #24506f;
+        border-radius: 12px;
+        background: #087f80;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+        color: #fff;
+        font-family: Arial, sans-serif;
+    }
+
+    .tracking_exercicios_topo {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 28px;
+    }
+
+    #titulo_tracking_exercicios_grafico {
+        margin: 0;
+        font-size: 20px;
+        text-align: center;
+    }
+
+    #botao_fechar_tracking_exercicios_grafico,
+    #botao_fechar_adicionar_exercicio_rastreado_grafico {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        width: 30px;
+        height: 30px;
+        padding: 0;
+        border-radius: 50%;
+        background: #888;
+        color: #fff;
+    }
+
+    #botao_fechar_tracking_exercicios_grafico {
+        top: 0;
+        right: 0;
+    }
+
+    .tracking_exercicios_acoes_topo {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .tracking_exercicios_acoes_topo button,
+    #lista_tracking_exercicios_grafico button,
+    #botao_adicionar_exercicio_rastreado_grafico,
+    #botao_confirmar_tracking_exercicios_grafico {
+        padding: 5px 12px;
+        border-radius: 2px;
+        background: #858585;
+        color: #fff;
+        font-size: 16px;
+    }
+
+    #lista_tracking_exercicios_grafico {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-height: 32px;
+    }
+
+    .tracking_exercicio_linha {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+    }
+
+    .tracking_exercicio_info {
+        display: flex;
+        flex: 0 0 28px;
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        align-items: center;
+        justify-content: center;
+        border: 0;
+        border-radius: 50% !important;
+        background: var(--tracking-exercise-color, #ff5722) !important;
+        font-weight: bold;
+    }
+
+    .tracking_exercicio_nome {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        font-size: 17px;
+        font-weight: bold;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .tracking_exercicio_linhas,
+    .tracking_exercicio_untrack {
+        flex: 0 0 auto;
+    }
+
+    #botao_adicionar_exercicio_rastreado_grafico {
+        align-self: flex-start;
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        font-size: 20px;
+        line-height: 1;
+    }
+
+    #botao_confirmar_tracking_exercicios_grafico {
+        align-self: center;
+        min-width: 140px;
+        margin-top: auto;
+    }
+
+    #tela_adicionar_exercicio_rastreado_grafico {
+        z-index: 1410;
+        padding-top: 40px;
+    }
+
+    #tela_adicionar_exercicio_rastreado_grafico > label {
+        font-weight: bold;
+    }
+
+    #erro_adicionar_exercicio_rastreado_grafico {
+        display: none;
+        margin: 0;
+        color: #7d1717;
+        font-weight: bold;
+    }
+
+    .acoes_adicionar_exercicio_rastreado_grafico {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+    }
+
+    #titulo_criar_grafico {
+        margin: 0 0 16px;
+        font-size: 20px;
+        font-weight: bold;
+        text-align: center;
+    }
+
+    #botao_fechar_criar_grafico {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background-color: rgba(255, 255, 255, 0.85);
+        font-weight: bold;
+    }
+
+    #botao_fechar_criar_grafico:hover {
+        background-color: #fff;
+    }
+
+    .campo_criar_grafico {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .campo_criar_grafico > label {
+        font-size: 14px;
+        font-weight: bold;
+    }
+
+    #campo_pesquisa_grafico,
+    #campo_nome_exercicio_grafico,
+    #campo_nome_custom_grafico,
+    #lista_exercicios_grafico,
+    #lista_exercicios_rastreados_grafico {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 8px 10px;
+        border: 1px solid rgba(255, 255, 255, 0.55);
+        border-radius: 6px;
+        background: #fff;
+        color: #222;
+        font-size: 14px;
+    }
+
+    #botao_guardar_grafico {
+        margin-top: auto;
+        align-self: flex-end;
+        padding: 8px 22px;
+        background-color: #2d6187;
+        color: #fff;
+        font-weight: bold;
+    }
+
+    #botao_guardar_grafico:hover {
+        background-color: #24506f;
+    }
+
+    #campo_descricao_grafico {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 8px 10px;
+        border: 1px solid rgba(255, 255, 255, 0.55);
+        border-radius: 6px;
+        background: #fff;
+        color: #222;
+        font: inherit;
+        font-size: 14px;
+        resize: none;
     }

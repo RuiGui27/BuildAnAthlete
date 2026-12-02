@@ -18,16 +18,27 @@
     <div class="opcoes">
         <a href="#" onclick="abrir_calendario(); return false;">Workout schedule</a>
         <a href="#" onclick="abrir_dicionario_exercicios(); return false;">Dictionary of exercises</a>
-        <a href="#" onclick="alert('This feature has not yet been implemented!'); return false;">Athlete</a>
+        <a href="#" onclick="abrir_graficos(); return false;">Graphics</a>
+        <a href="#" onclick="exportar_backup(); return false;">Export</a>
+        <a href="#" onclick="abrir_seletor_importacao(); return false;">Import</a>
     </div>
+    <input type="file" id="ficheiro_importacao_backup" accept="application/json,.json" hidden onchange="importar_backup(event)">
+  </div>
+
+  <!-- setas para o treino anterior/seguinte: ocupam o lugar do Menus, só com a tela de edição aberta (menu_treinos.js) -->
+  <div id="navegacao_treino">
+    <button type="button" id="botao_treino_anterior" title="Previous workout" aria-label="Previous workout" onclick="navegar_treino(-1)">&lt;</button>
+    <button type="button" id="botao_treino_seguinte" title="Next workout" aria-label="Next workout" onclick="navegar_treino(1)">&gt;</button>
   </div>
 
   <button type="button" id="botao_bloco_notas" onclick="abrir_bloco_notas()">Note Block</button>
   <button type="button" id="botao_calculadora" onclick="abrir_calculadora()">Calc</button>
 
   <button id="botao_mes_anterior" onclick="mudar_mes('-')"><</button>
+  <button type="button" id="botao_home_calendario" title="Current month" aria-label="Current month" onclick="ir_para_mes_atual()">⌂</button>
   <p id="titulo_calendario"></p>
-  <div id="calendario"></div>
+  <div id="calendario_scroll"><div id="calendario"></div></div>
+  <button type="button" id="botao_target_calendario" title="Today's workout in reading mode" aria-label="Today's workout in reading mode" onclick="abrir_treino_atual_em_leitura()">◎</button>
   <button id="botao_mes_seguinte" onclick="mudar_mes('+')">></button>
 
   <!-- TELA: DICIONÁRIO DE EXERCÍCIOS -->
@@ -99,7 +110,9 @@
             <div class="linha_input_pr">
               <input type="number" min="0" step="any" id="campo_ex_pr_valor" placeholder="PR value (e.g. 100, 2.5)" oninput="limpar_erro_campo('campo_ex_pr_valor')">
               <select id="campo_ex_pr_unidade"></select>
+              <button type="button" id="btn_relate_to" class="btn_relate_to" onclick="abrir_tela_relate_to()" title="Relate PR to another exercise">Relate to</button>
             </div>
+            <span id="relate_to_info" class="relate_to_info" style="display:none;"></span>
           </div>
 
           <div class="campo_form" id="grupo_campo_bw_pr">
@@ -222,9 +235,13 @@
     <div class="botoes_treino_acoes">
       <button type="button" id="botao_guardar_treino" onclick="guardar_treino()">Save Workout</button>
       <button type="button" id="botao_limpar_treino" onclick="abrir_confirmacao_limpar_treino()">Clear All</button>
-      <button type="button" id="botao_colar_exercicio" title="Paste the copied exercise at the end of this workout" onclick="colar_exercicio()">Paste</button>
+      <button type="button" id="botao_colar_exercicio" title="Paste the copied exercise or workout at the end of this workout" onclick="colar_exercicio()">Paste</button>
     </div>
-    <button type="button" id="botao_modo_treino" aria-pressed="false" onclick="alternar_modo_treino()">Editing mode</button>
+    <div class="linha_modo_treino">
+      <button type="button" id="botao_modo_treino" aria-pressed="false" onclick="alternar_modo_treino()">Editing Mode</button>
+      <button type="button" id="botao_copiar_treino" title="Copy this whole workout (all fields except the self-assessment)" onclick="copiar_treino()">Copy Workout</button>
+      <button type="button" id="botao_notas_treino" class="botao_notas_treino" aria-label="Notes for this day" hidden onclick="abrir_notas_treino()">notes</button>
+    </div>
 
     <div class="linha_botoes_exercicio">
       <button id="botao_adicionar_exercicio" onclick="adicionar_exercicio()">Add exercise</button>
@@ -295,6 +312,32 @@
           <strong>Keep in mind that this calculator uses certain formulas that are not scientifically proven and are not 100% accurate.</strong>
         </p>
 
+        <section class="calculadora_secao" aria-labelledby="titulo_calcular_peso_percentagem">
+          <h3 id="titulo_calcular_peso_percentagem">Calculate weight or percentage</h3>
+          <div class="calculadora_campos">
+            <label>Weight 1<input type="text" data-calc="wp-weight1" inputmode="decimal" autocomplete="off"></label>
+            <label>%1<input type="text" data-calc="wp-perc1" inputmode="decimal" autocomplete="off"></label>
+          </div>
+          <div class="calculadora_campos">
+            <label>Weight 2<input type="text" data-calc="wp-weight2" inputmode="decimal" autocomplete="off"></label>
+            <label>%2<input type="text" data-calc="wp-perc2" inputmode="decimal" autocomplete="off"></label>
+          </div>
+          <p class="calculadora_resultado" data-result="weight-percentage" role="status" aria-live="polite">Weight or percentage: Enter 3 of the 4 fields to calculate.</p>
+          <p class="calculadora_nota_info">Fill in exactly 3 of the 4 fields and leave the fourth empty. The missing value is calculated with a simple rule of three: Weight 1 / %1 = Weight 2 / %2.</p>
+        </section>
+
+        <section class="calculadora_secao" aria-labelledby="titulo_calcular_forca_relativa">
+          <h3 id="titulo_calcular_forca_relativa">Calculate relative strength</h3>
+          <div class="calculadora_campos">
+            <label>Weight / Power<input type="text" data-calc="rel-weight" inputmode="decimal" autocomplete="off"></label>
+            <label>Unit<select data-calc="unit-rel-weight"><option value="Kg">Kg</option><option value="Lb">Lb</option><option value="W">W</option></select></label>
+            <label>BW<input type="text" data-calc="rel-bw" inputmode="decimal" autocomplete="off"></label>
+            <label>Unit<select data-calc="unit-rel-bw"><option value="Kg">Kg</option><option value="Lb">Lb</option></select></label>
+          </div>
+          <p class="calculadora_resultado" data-result="relative" role="status" aria-live="polite">Relative strength: Enter values to calculate.</p>
+          <p class="calculadora_nota_info">The result is the weight (or power) divided by BW, and has no unit. Kg and Lb values are converted before dividing, so the two units do not need to match.</p>
+        </section>
+
         <section class="calculadora_secao" aria-labelledby="titulo_calcular_1rm">
           <h3 id="titulo_calcular_1rm">Calculate 1RM based on reps, RIR and weight used <small class="calculadora_nota_reps">(!) This calculation only loses a significant amount of precision after 16 total reps.</small></h3>
           <div class="calculadora_campos">
@@ -303,7 +346,7 @@
             <label>Weight<input type="number" data-calc="weight-1rm" min="0" step="any" inputmode="decimal"></label>
             <label>Unit<select data-calc="unit-1rm"><option value="Kg">Kg</option><option value="Lb">Lb</option></select></label>
             <div class="calculadora_campo_musculos">
-              <label>Number of muscles groups involved<input type="number" data-calc="muscles-1rm" min="1" step="1" inputmode="numeric"></label>
+              <label>Number of muscles groups involved<select data-calc="muscles-1rm"><option value="" disabled selected>0</option><option value="4">1-4</option><option value="6">5-6</option><option value="7">7+</option></select></label>
               <span class="calculadora_info_musculos"><strong>(!)</strong> Do not count your forearms and hands, as these are small muscles and should not be the limiting factor in your heaviest lifts.</span>
             </div>
             <label>BW (optional)<input type="number" data-calc="bw-1rm" min="0" step="any" inputmode="decimal"></label>
@@ -315,14 +358,16 @@
           <h3 id="titulo_calcular_reps">Calculate maximum reps based on the 1RM set for today and the weight used <small class="calculadora_nota_reps">(!) This calculation only loses a significant amount of precision after 16 total reps.</small></h3>
           <div class="calculadora_campos">
             <label>1RM<input type="number" data-calc="daily-1rm" min="0" step="any" inputmode="decimal"></label>
+            <label>Unit (RM)<select data-calc="unit-reps"><option value="Kg">Kg</option><option value="Lb">Lb</option></select></label>
             <label>Weight<input type="number" data-calc="weight-reps" min="0" step="any" inputmode="decimal"></label>
-            <label>Unit<select data-calc="unit-reps"><option value="Kg">Kg</option><option value="Lb">Lb</option></select></label>
+            <label>Unit (weight)<select data-calc="unit-reps-weight"><option value="Kg">Kg</option><option value="Lb">Lb</option><option value="%">%</option></select></label>
             <div class="calculadora_campo_musculos">
-              <label>Number of muscles groups involved<input type="number" data-calc="muscles-reps" min="1" step="1" inputmode="numeric"></label>
+              <label>Number of muscles groups involved<select data-calc="muscles-reps"><option value="" disabled selected>0</option><option value="4">1-4</option><option value="6">5-6</option><option value="7">7+</option></select></label>
               <span class="calculadora_info_musculos"><strong>(!)</strong> Do not count your forearms and hands, as these are small muscles and should not be the limiting factor in your heaviest lifts.</span>
             </div>
           </div>
           <p class="calculadora_resultado" data-result="reps" role="status" aria-live="polite">Maximum reps: Enter values to calculate.</p>
+          <p class="calculadora_nota_info">If Unit (weight) is %, the weight is a percentage of the 1RM above, so the value is converted to the 1RM unit before the calculation.</p>
         </section>
 
         <section class="calculadora_secao" aria-labelledby="titulo_calcular_peso">
@@ -333,7 +378,7 @@
             <label>RIR<input type="number" data-calc="target-rir" min="0" step="any" inputmode="decimal"></label>
             <label>Unit<select data-calc="unit-target"><option value="Kg">Kg</option><option value="Lb">Lb</option></select></label>
             <div class="calculadora_campo_musculos">
-              <label>Number of muscles groups involved<input type="number" data-calc="muscles-target" min="1" step="1" inputmode="numeric"></label>
+              <label>Number of muscles groups involved<select data-calc="muscles-target"><option value="" disabled selected>0</option><option value="4">1-4</option><option value="6">5-6</option><option value="7">7+</option></select></label>
               <span class="calculadora_info_musculos"><strong>(!)</strong> Do not count your forearms and hands, as these are small muscles and should not be the limiting factor in your heaviest lifts.</span>
             </div>
           </div>
@@ -342,79 +387,39 @@
 
         <section class="calculadora_secao" aria-labelledby="titulo_calcular_rsi">
           <h3 id="titulo_calcular_rsi">Calculate RSI</h3>
-          <div class="calculadora_metodo">
-            <h4>Calculate using frames</h4>
-            <div class="calculadora_campos">
-              <label>First contact frame<input type="number" data-calc="rsi-contact" min="0" step="any" inputmode="decimal"></label>
-              <label>Takeoff frame<input type="number" data-calc="rsi-takeoff" min="0" step="any" inputmode="decimal"></label>
-              <label>Landing frame<input type="number" data-calc="rsi-landing" min="0" step="any" inputmode="decimal"></label>
-            </div>
-            <p class="calculadora_resultado" data-result="rsi-frames" role="status" aria-live="polite">RSI: Enter values to calculate.</p>
+          <div class="calculadora_campos">
+            <label>First contact frame<input type="number" data-calc="rsi-contact" min="0" step="any" inputmode="decimal"></label>
+            <label>Takeoff frame<input type="number" data-calc="rsi-takeoff" min="0" step="any" inputmode="decimal"></label>
+            <label>Landing frame<input type="number" data-calc="rsi-landing" min="0" step="any" inputmode="decimal"></label>
           </div>
-          <div class="calculadora_metodo">
-            <h4>Calculate using time</h4>
-            <div class="calculadora_campos">
-              <label>Flight time (seconds)<input type="number" data-calc="rsi-flight" min="0" step="any" inputmode="decimal"></label>
-              <label>Ground contact time (seconds)<input type="number" data-calc="rsi-ground" min="0" step="any" inputmode="decimal"></label>
-            </div>
-            <p class="calculadora_resultado" data-result="rsi-time" role="status" aria-live="polite">RSI: Enter values to calculate.</p>
-          </div>
+          <p class="calculadora_resultado" data-result="rsi-frames" role="status" aria-live="polite">RSI: Enter values to calculate.</p>
         </section>
 
         <section class="calculadora_secao" aria-labelledby="titulo_calcular_dri">
           <h3 id="titulo_calcular_dri">Calculate DRI</h3>
-          <div class="calculadora_metodo">
-            <h4>Calculate using frames</h4>
-            <div class="calculadora_campos">
-              <label>Height of the fall<input type="number" data-calc="dri-fall-frames" min="0" step="any" inputmode="decimal"></label>
-              <label>Height unit<select data-calc="dri-unit-frames" data-unit="meters"><option value="meters">Meters (m)</option><option value="in">Inches (in)</option></select></label>
-              <label>FPS<input type="number" data-calc="dri-fps" min="0" step="any" inputmode="decimal"></label>
-              <label>First contact frame<input type="number" data-calc="dri-contact" min="0" step="any" inputmode="decimal"></label>
-              <label>Takeoff frame<input type="number" data-calc="dri-takeoff" min="0" step="any" inputmode="decimal"></label>
-              <label>Landing frame<input type="number" data-calc="dri-landing" min="0" step="any" inputmode="decimal"></label>
-              <label>Tiptoe height difference<input type="number" data-calc="dri-tip-frames" min="0" step="any" inputmode="decimal"></label>
-              <label>Tiptoe unit<select data-calc="dri-tip-unit-frames"><option value="cm">Centimeters (cm)</option><option value="in">Inches (in)</option></select></label>
-            </div>
-            <p class="calculadora_resultado" data-result="dri-frames" role="status" aria-live="polite">DRI: Enter valid values to calculate.</p>
-            <p class="calculadora_nota_info">Tiptoe height difference is optional. It can also sync from Calculate jump height.</p>
+          <div class="calculadora_campos">
+            <label>FPS<input type="number" data-calc="dri-fps" min="0" step="any" inputmode="decimal"></label>
+            <label>First frame of the fall<input type="number" data-calc="dri-fall-start" min="0" step="any" inputmode="decimal"></label>
+            <label>First contact frame<input type="number" data-calc="dri-contact" min="0" step="any" inputmode="decimal"></label>
+            <label>Takeoff frame<input type="number" data-calc="dri-takeoff" min="0" step="any" inputmode="decimal"></label>
+            <label>Landing frame<input type="number" data-calc="dri-landing" min="0" step="any" inputmode="decimal"></label>
+            <label>Tiptoe height difference<input type="number" data-calc="dri-tip-frames" min="0" step="any" inputmode="decimal"></label>
+            <label>Tiptoe unit<select data-calc="dri-tip-unit-frames"><option value="cm">Centimeters (cm)</option><option value="in">Inches (in)</option></select></label>
           </div>
-          <div class="calculadora_metodo">
-            <h4>Calculate using time</h4>
-            <div class="calculadora_campos">
-              <label>Height of the fall<input type="number" data-calc="dri-fall-time" min="0" step="any" inputmode="decimal"></label>
-              <label>Height unit<select data-calc="dri-unit-time" data-unit="meters"><option value="meters">Meters (m)</option><option value="in">Inches (in)</option></select></label>
-              <label>Flight time (seconds)<input type="number" data-calc="dri-flight" min="0" step="any" inputmode="decimal"></label>
-              <label>Ground contact time (seconds)<input type="number" data-calc="dri-ground" min="0" step="any" inputmode="decimal"></label>
-              <label>Tiptoe height difference<input type="number" data-calc="dri-tip-time" min="0" step="any" inputmode="decimal"></label>
-              <label>Tiptoe unit<select data-calc="dri-tip-unit-time"><option value="cm">Centimeters (cm)</option><option value="in">Inches (in)</option></select></label>
-            </div>
-            <p class="calculadora_resultado" data-result="dri-time" role="status" aria-live="polite">DRI: Enter values to calculate.</p>
-            <p class="calculadora_nota_info">Ground contact time can also sync from Calculate RSI. Tiptoe height difference is optional and can also sync from Calculate jump height.</p>
-          </div>
+          <p class="calculadora_resultado" data-result="dri-frames" role="status" aria-live="polite">DRI: Enter valid values to calculate.</p>
+          <p class="calculadora_nota_info">Tiptoe height difference is optional. It can also sync from Calculate jump height.</p>
         </section>
 
         <section class="calculadora_secao" aria-labelledby="titulo_calcular_salto">
           <h3 id="titulo_calcular_salto">Calculate jump height</h3>
-          <div class="calculadora_metodo">
-            <h4>Calculate using frames</h4>
-            <div class="calculadora_campos">
-              <label>FPS<input type="number" data-calc="jump-fps" min="0" step="any" inputmode="decimal"></label>
-              <label>Takeoff frame<input type="number" data-calc="jump-takeoff" min="0" step="any" inputmode="decimal"></label>
-              <label>Landing frame<input type="number" data-calc="jump-landing" min="0" step="any" inputmode="decimal"></label>
-              <label>Tiptoe height difference (selected unit)<input type="number" data-calc="jump-tip-frames" min="0" step="any" inputmode="decimal"></label>
-              <label>Height unit<select data-calc="jump-unit-frames"><option value="cm">Centimeters (cm)</option><option value="in">Inches (in)</option></select></label>
-            </div>
-            <p class="calculadora_resultado" data-result="jump-frames" role="status" aria-live="polite">Jump height: Enter values to calculate.</p>
+          <div class="calculadora_campos">
+            <label>FPS<input type="number" data-calc="jump-fps" min="0" step="any" inputmode="decimal"></label>
+            <label>Takeoff frame<input type="number" data-calc="jump-takeoff" min="0" step="any" inputmode="decimal"></label>
+            <label>Landing frame<input type="number" data-calc="jump-landing" min="0" step="any" inputmode="decimal"></label>
+            <label>Tiptoe height difference (selected unit)<input type="number" data-calc="jump-tip-frames" min="0" step="any" inputmode="decimal"></label>
+            <label>Height unit<select data-calc="jump-unit-frames"><option value="cm">Centimeters (cm)</option><option value="in">Inches (in)</option></select></label>
           </div>
-          <div class="calculadora_metodo">
-            <h4>Calculate using time</h4>
-            <div class="calculadora_campos">
-              <label>Flight time (seconds)<input type="number" data-calc="jump-flight" min="0" step="any" inputmode="decimal"></label>
-              <label>Tiptoe height difference (selected unit)<input type="number" data-calc="jump-tip-time" min="0" step="any" inputmode="decimal"></label>
-              <label>Height unit<select data-calc="jump-unit-time"><option value="cm">Centimeters (cm)</option><option value="in">Inches (in)</option></select></label>
-            </div>
-            <p class="calculadora_resultado" data-result="jump-time" role="status" aria-live="polite">Jump height: Enter values to calculate.</p>
-          </div>
+          <p class="calculadora_resultado" data-result="jump-frames" role="status" aria-live="polite">Jump height: Enter values to calculate.</p>
         </section>
       </div>
     </section>
@@ -453,7 +458,24 @@
         <a id="link_info_exercicio" target="_blank" rel="noopener noreferrer"></a>
         <span id="sem_link_info_exercicio" hidden>No video link defined.</span>
       </div>
+      <button type="button" id="botao_grafico_exercicio_info" hidden>Show graph</button>
+      <p id="aviso_grafico_exercicio_info" role="status" hidden>
+        This exercise cannot be shown in a graph because its set type must be reps, distance or time, and its intensity must be %.
+      </p>
     </div>
+  </div>
+
+  <div id="tela_grafico_exercicio_temporario" role="dialog" aria-modal="true" aria-labelledby="titulo_grafico_exercicio_temporario">
+    <section class="grafico_exercicio_temporario_janela">
+      <button type="button" id="botao_fechar_grafico_exercicio_temporario" aria-label="Close exercise graph">X</button>
+      <h2 id="titulo_grafico_exercicio_temporario" class="grafico_exercicio_temporario_titulo"></h2>
+      <div id="area_grafico_exercicio_temporario" class="grafico_area"></div>
+      <div class="grafico_navegacao">
+        <button type="button" id="botao_grafico_exercicio_temporario_antes" class="grafico_seta">‹ Earlier</button>
+        <span id="intervalo_grafico_exercicio_temporario" class="grafico_intervalo"></span>
+        <button type="button" id="botao_grafico_exercicio_temporario_depois" class="grafico_seta">Later ›</button>
+      </div>
+    </section>
   </div>
 
   <div id="tela_busca_tempo" role="dialog" aria-modal="true" aria-labelledby="titulo_busca_tempo" aria-hidden="true">
@@ -464,6 +486,7 @@
       </header>
       <div class="busca_tempo_data_nav">
         <strong id="data_treino_busca_tempo"></strong>
+        <button type="button" id="botao_notas_busca_tempo" class="botao_notas_busca_tempo" title="Notes for this day" aria-label="Notes for this day" hidden onclick="abrir_notas_busca_tempo()">notes</button>
         <button type="button" id="treino_busca_tempo_mais_antigo" aria-label="Older workout" title="Older workout" onclick="mudar_treino_busca_tempo(-1)">&#8592;</button>
         <button type="button" id="treino_busca_tempo_mais_recente" aria-label="Newer workout" title="Newer workout" onclick="mudar_treino_busca_tempo(1)">&#8594;</button>
       </div>
@@ -475,8 +498,8 @@
     <p id="texto_titulo_notas_dia">Notes for the day</p>
     <textarea id="campo_notas_dia" placeholder="Write your notes here..."></textarea>
     <div class="botoes_notas_dia">
-      <button onclick="guardar_notas_dia()">Save</button>
-      <button onclick="fechar_notas_dia()">Cancel</button>
+      <button id="botao_guardar_notas_dia" onclick="guardar_notas_dia()">Save</button>
+      <button id="botao_cancelar_notas_dia" onclick="fechar_notas_dia()">Cancel</button>
     </div>
   </div>
 
@@ -499,8 +522,200 @@
 
   <datalist id="lista_sugestoes_exercicios"></datalist>
 
+  <!-- TELA: Relate to (relacionar PR entre exercícios) -->
+  <div id="tela_relate_to" class="relate_to_fundo" aria-hidden="true">
+    <section class="relate_to_janela" role="dialog" aria-modal="true" aria-labelledby="titulo_relate_to">
+      <header class="relate_to_topo">
+        <h2 id="titulo_relate_to">Relate to</h2>
+        <button type="button" aria-label="Close relate to" onclick="fechar_tela_relate_to()">X</button>
+      </header>
+      <div class="relate_to_pesquisa">
+        <input type="text" id="relate_to_pesquisa_input" placeholder="Search exercise by name..." oninput="filtrar_lista_relate_to()">
+      </div>
+      <div id="relate_to_lista" class="relate_to_lista" aria-live="polite"></div>
+      <footer class="relate_to_acoes">
+        <button type="button" id="btn_relate_to_remover" class="btn_relate_to_remover" onclick="remover_relacao_pr()" style="display:none;">🔗✕ Remove relation</button>
+        <button type="button" class="relate_to_fechar" onclick="fechar_tela_relate_to()">Close</button>
+      </footer>
+    </section>
+  </div>
+
+  <!-- TELA: Graphics (menu_graficos.js). Custom, exercise, PR and predefined feeling graphs. -->
+  <div id="tela_graficos" aria-label="Graphics">
+    <div id="botoes_adicionar_graficos">
+      <button type="button" id="botao_adicionar_grafico"><span>Add</span><span>Custom Graph</span></button>
+      <button type="button" id="botao_adicionar_grafico_exercicio"><span>Add</span><span>Exercise Graph</span></button>
+      <button type="button" id="botao_adicionar_grafico_pr"><span>Add</span><span>PR Graph</span></button>
+    </div>
+    <div id="lista_graficos"></div>
+  </div>
+
+  <div id="tela_criar_grafico" role="dialog" aria-labelledby="titulo_criar_grafico">
+    <p id="titulo_criar_grafico">Create custom graph</p>
+    <button type="button" id="botao_fechar_criar_grafico" aria-label="Close create graphic" title="Close">X</button>
+    <div id="campo_nome_custom_container" class="campo_criar_grafico">
+      <label for="campo_nome_custom_grafico">Graph name</label>
+      <input type="text" id="campo_nome_custom_grafico" maxlength="40" autocomplete="off" placeholder="Enter a graph name...">
+    </div>
+    <div id="campo_nome_exercicio_container" class="campo_criar_grafico" hidden>
+      <label for="campo_nome_exercicio_grafico">Graph name</label>
+      <input type="text" id="campo_nome_exercicio_grafico" maxlength="40" autocomplete="off" placeholder="Enter a graph name...">
+    </div>
+    <div id="campo_exercicio_container" class="campo_criar_grafico" hidden>
+      <label for="campo_pesquisa_grafico">Track exercise</label>
+      <div class="ex_busca">
+        <input type="text" id="campo_pesquisa_grafico" class="ex_input_busca" placeholder="Search exercises by name..." autocomplete="off">
+        <div id="sugestoes_pesquisa_grafico" class="ex_sugestoes"></div>
+      </div>
+      <select id="lista_exercicios_grafico" aria-label="All exercises in the dictionary"></select>
+    </div>
+    <div id="campo_descricao_container" class="campo_criar_grafico campo_descricao_grafico" hidden>
+      <label for="campo_descricao_grafico">Description</label>
+      <textarea id="campo_descricao_grafico" rows="3" placeholder="Optional notes about this graphic"></textarea>
+    </div>
+    <p id="erro_criar_grafico" class="msg_erro_formulario" role="alert"></p>
+    <button type="button" id="botao_guardar_grafico">Save</button>
+  </div>
+
+  <!-- janela Remove graph: aviso e confirmação antes de apagar o gráfico inteiro (ver menu_graficos.js) -->
+  <div id="tela_remover_grafico" role="alertdialog" aria-labelledby="titulo_remover_grafico" aria-describedby="aviso_remover_grafico">
+    <p id="titulo_remover_grafico">Remove graphic</p>
+    <p id="nome_remover_grafico"></p>
+    <p id="aviso_remover_grafico"><span class="simbolo_aviso" aria-hidden="true">⚠</span> <strong>Warning:</strong> this removes the whole graphic and all of its points. This cannot be undone.</p>
+    <div class="acoes_remover_grafico">
+      <button type="button" id="botao_cancelar_remover_grafico">Cancel</button>
+      <button type="button" id="botao_confirmar_remover_grafico">Confirm</button>
+    </div>
+  </div>
+
+  <div id="tela_item_grafico" role="dialog" aria-labelledby="titulo_item_grafico">
+    <p id="titulo_item_grafico">Add tracked item</p>
+    <label for="campo_nome_item_grafico">Item name</label>
+    <input type="text" id="campo_nome_item_grafico" maxlength="60" autocomplete="off">
+    <p id="erro_item_grafico" role="alert"></p>
+    <div class="acoes_item_grafico">
+      <button type="button" id="botao_cancelar_item_grafico">Cancel</button>
+      <button type="button" id="botao_guardar_item_grafico">Save</button>
+    </div>
+  </div>
+
+  <div id="tela_remover_item_grafico" role="alertdialog" aria-labelledby="titulo_remover_item_grafico" aria-describedby="aviso_remover_item_grafico">
+    <p id="titulo_remover_item_grafico">Remove tracked item</p>
+    <p id="nome_remover_item_grafico"></p>
+    <p id="aviso_remover_item_grafico">This removes the item and all of its points. This cannot be undone.</p>
+    <div class="acoes_remover_grafico">
+      <button type="button" id="botao_cancelar_remover_item_grafico">Cancel</button>
+      <button type="button" id="botao_confirmar_remover_item_grafico">Confirm</button>
+    </div>
+  </div>
+
+  <div id="tela_input_valor_grafico" role="dialog" aria-modal="true" aria-labelledby="titulo_input_valor_grafico">
+    <form id="form_input_valor_grafico">
+      <p id="titulo_input_valor_grafico">Input value</p>
+      <label for="seletor_tipo_valor_grafico">Y value</label>
+      <select id="seletor_tipo_valor_grafico">
+        <option value="single">Single value</option>
+        <option value="sets_reps_intensity">Sets * reps * intensity</option>
+      </select>
+      <fieldset id="campos_valor_unico_grafico">
+        <label for="campo_valor_grafico">Value
+          <input type="number" id="campo_valor_grafico" min="0" step="any" inputmode="decimal" required>
+        </label>
+      </fieldset>
+      <fieldset id="campos_sets_reps_grafico" hidden disabled>
+        <label for="campo_sets_grafico">Sets
+          <input type="number" id="campo_sets_grafico" min="1" step="1" inputmode="numeric" required>
+        </label>
+        <label for="campo_reps_grafico">Reps
+          <input type="number" id="campo_reps_grafico" min="0" step="any" inputmode="decimal" required>
+        </label>
+        <label for="campo_intensidade_grafico">Intensity
+          <input type="number" id="campo_intensidade_grafico" min="0" step="any" inputmode="decimal" required>
+        </label>
+      </fieldset>
+      <div class="grafico_campos_data">
+        <label for="campo_dia_grafico">Day
+          <input type="number" id="campo_dia_grafico" min="1" max="31" step="1" inputmode="numeric" required>
+        </label>
+        <label for="campo_mes_grafico">Month
+          <input type="number" id="campo_mes_grafico" min="1" max="12" step="1" inputmode="numeric" required>
+        </label>
+        <label for="campo_ano_grafico">Year
+          <input type="number" id="campo_ano_grafico" min="100" max="9999" step="1" inputmode="numeric" required>
+        </label>
+      </div>
+      <p id="erro_input_valor_grafico" role="alert"></p>
+      <div class="acoes_input_valor_grafico">
+        <button type="button" id="botao_cancelar_input_valor_grafico">Cancel</button>
+        <button type="button" id="botao_remover_ponto_por_data_grafico">Remove point</button>
+        <button type="submit">Submit</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="tela_confirmar_remover_ponto_por_data_grafico" role="alertdialog" aria-labelledby="titulo_confirmar_remover_ponto_por_data_grafico" aria-describedby="aviso_confirmar_remover_ponto_por_data_grafico">
+    <p id="titulo_confirmar_remover_ponto_por_data_grafico">Remove point</p>
+    <p id="aviso_confirmar_remover_ponto_por_data_grafico"></p>
+    <div class="acoes_remover_grafico">
+      <button type="button" id="botao_cancelar_remover_ponto_por_data_grafico">Cancel</button>
+      <button type="button" id="botao_confirmar_remover_ponto_por_data_grafico">Remove point</button>
+    </div>
+  </div>
+
+  <div id="tela_tracking_exercicios_grafico" role="dialog" aria-modal="true" aria-labelledby="titulo_tracking_exercicios_grafico">
+    <div class="tracking_exercicios_topo">
+      <h2 id="titulo_tracking_exercicios_grafico">Tracking exercises</h2>
+      <button type="button" id="botao_fechar_tracking_exercicios_grafico" aria-label="Close tracking exercises">X</button>
+    </div>
+    <div class="tracking_exercicios_acoes_topo">
+      <button type="button" id="botao_mesclar_exercicios_grafico">Merge all</button>
+      <button type="button" id="botao_linhas_mescladas_grafico" hidden>Show lines</button>
+    </div>
+    <div id="lista_tracking_exercicios_grafico"></div>
+    <button type="button" id="botao_adicionar_exercicio_rastreado_grafico" aria-label="Add exercise to track">+</button>
+    <button type="button" id="botao_confirmar_tracking_exercicios_grafico">Submit</button>
+  </div>
+
+  <div id="tela_adicionar_exercicio_rastreado_grafico" role="dialog" aria-modal="true" aria-labelledby="titulo_adicionar_exercicio_rastreado_grafico">
+    <p id="titulo_adicionar_exercicio_rastreado_grafico">Add exercise to track</p>
+    <button type="button" id="botao_fechar_adicionar_exercicio_rastreado_grafico" aria-label="Close exercise search">X</button>
+    <label for="campo_pesquisa_exercicio_rastreado_grafico">Search exercise</label>
+    <div class="ex_busca">
+      <input type="text" id="campo_pesquisa_exercicio_rastreado_grafico" class="ex_input_busca" placeholder="Search exercises by name..." autocomplete="off">
+      <div id="sugestoes_exercicio_rastreado_grafico" class="ex_sugestoes"></div>
+    </div>
+    <select id="lista_exercicios_rastreados_grafico" aria-label="Compatible exercises"></select>
+    <p id="erro_adicionar_exercicio_rastreado_grafico" role="alert"></p>
+    <div class="acoes_adicionar_exercicio_rastreado_grafico">
+      <button type="button" id="botao_cancelar_adicionar_exercicio_rastreado_grafico">Cancel</button>
+      <button type="button" id="botao_confirmar_adicionar_exercicio_rastreado_grafico">Add</button>
+    </div>
+  </div>
+
+  <!-- janela +Info do gráfico, com edição do nome e da descrição -->
+  <div id="tela_descricao_grafico" role="dialog" aria-labelledby="titulo_descricao_grafico">
+    <p id="titulo_descricao_grafico">+Info</p>
+    <button type="button" id="botao_fechar_descricao_grafico" aria-label="Close graph info" title="Close">X</button>
+    <label id="rotulo_editar_nome_descricao_grafico" for="campo_editar_nome_descricao_grafico">Graph name</label>
+    <input type="text" id="campo_editar_nome_descricao_grafico" maxlength="40" autocomplete="off" readonly>
+    <p id="erro_descricao_grafico" role="alert" hidden></p>
+    <p id="texto_descricao_grafico"></p>
+    <label id="rotulo_editar_descricao_grafico" for="campo_editar_descricao_grafico" hidden>Description</label>
+    <textarea id="campo_editar_descricao_grafico" rows="6" placeholder="Describe this graphic" hidden></textarea>
+    <div class="acoes_descricao_grafico">
+      <button type="button" id="botao_cancelar_descricao_grafico" hidden>Cancel</button>
+      <button type="button" id="botao_guardar_descricao_grafico" hidden>Save</button>
+      <button type="button" id="botao_editar_descricao_grafico">Edit</button>
+    </div>
+  </div>
+
+  <!-- marcador da janela de informação do exercício, usado pelos gráficos (ver menu_graficos.js) -->
+  <div id="exercicio_info_grafico" hidden></div>
+
   <script src="menu_exercicios.js"></script>
   <script src="menu_treinos.js"></script>
+  <script src="menu_graficos.js"></script>
   <script src="calculator.js"></script>
+  <script src="backup.js"></script>
 </body>
 </html>
