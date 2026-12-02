@@ -1220,6 +1220,11 @@
             font-size: 16px;
         }
 
+        #campo_editar_nome_eixo_y_grafico,
+        #campo_nome_eixo_y_custom_grafico {
+            font-size: 16px;
+        }
+
         #tela_item_grafico,
         #tela_remover_item_grafico,
         #tela_input_valor_grafico,

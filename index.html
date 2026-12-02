@@ -557,6 +557,10 @@
       <label for="campo_nome_custom_grafico">Graph name</label>
       <input type="text" id="campo_nome_custom_grafico" maxlength="40" autocomplete="off" placeholder="Enter a graph name...">
     </div>
+    <div id="campo_nome_eixo_y_custom_container" class="campo_criar_grafico" hidden>
+      <label for="campo_nome_eixo_y_custom_grafico">Y-axis name</label>
+      <input type="text" id="campo_nome_eixo_y_custom_grafico" maxlength="40" autocomplete="off" placeholder="e.g. Pain, Volume, Distance">
+    </div>
     <div id="campo_nome_exercicio_container" class="campo_criar_grafico" hidden>
       <label for="campo_nome_exercicio_grafico">Graph name</label>
       <input type="text" id="campo_nome_exercicio_grafico" maxlength="40" autocomplete="off" placeholder="Enter a graph name...">
@@ -698,6 +702,9 @@
     <button type="button" id="botao_fechar_descricao_grafico" aria-label="Close graph info" title="Close">X</button>
     <label id="rotulo_editar_nome_descricao_grafico" for="campo_editar_nome_descricao_grafico">Graph name</label>
     <input type="text" id="campo_editar_nome_descricao_grafico" maxlength="40" autocomplete="off" readonly>
+    <p id="texto_nome_eixo_y_descricao_grafico" hidden></p>
+    <label id="rotulo_editar_nome_eixo_y_grafico" for="campo_editar_nome_eixo_y_grafico" hidden>Y-axis name</label>
+    <input type="text" id="campo_editar_nome_eixo_y_grafico" maxlength="40" autocomplete="off" hidden>
     <p id="erro_descricao_grafico" role="alert" hidden></p>
     <p id="texto_descricao_grafico"></p>
     <label id="rotulo_editar_descricao_grafico" for="campo_editar_descricao_grafico" hidden>Description</label>

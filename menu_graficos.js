@@ -22,6 +22,7 @@
     const CHAVE_SENTIMENTO_OCULTO = "grafico_sentimento_oculto";
     const ID_GRAFICO_SENTIMENTO = "__overall_feeling_over_time__";
     const TITULO_GRAFICO_SENTIMENTO = "Overall feeling over time";
+    const NOME_EIXO_Y_PADRAO = "Metric to track";
     const DIAS_SEMANA_CURTOS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
     const DIA_MS = 24 * 60 * 60 * 1000;
     const NS_SVG = "http://www.w3.org/2000/svg";
@@ -55,8 +56,12 @@
     const titulo_criar = document.getElementById("titulo_criar_grafico");
     const botao_fechar_criar = document.getElementById("botao_fechar_criar_grafico");
     const campo_nome_custom = document.getElementById("campo_nome_custom_grafico");
+    const campo_nome_eixo_y_custom =
+        document.getElementById("campo_nome_eixo_y_custom_grafico");
     const campo_nome_exercicio = document.getElementById("campo_nome_exercicio_grafico");
     const campo_nome_custom_container = document.getElementById("campo_nome_custom_container");
+    const campo_nome_eixo_y_custom_container =
+        document.getElementById("campo_nome_eixo_y_custom_container");
     const campo_nome_exercicio_container = document.getElementById("campo_nome_exercicio_container");
     const campo_exercicio_container = document.getElementById("campo_exercicio_container");
     const campo_pesquisa = document.getElementById("campo_pesquisa_grafico");
@@ -84,6 +89,12 @@
     const texto_descricao = document.getElementById("texto_descricao_grafico");
     const campo_editar_nome_descricao =
         document.getElementById("campo_editar_nome_descricao_grafico");
+    const texto_nome_eixo_y_descricao =
+        document.getElementById("texto_nome_eixo_y_descricao_grafico");
+    const rotulo_editar_nome_eixo_y =
+        document.getElementById("rotulo_editar_nome_eixo_y_grafico");
+    const campo_editar_nome_eixo_y =
+        document.getElementById("campo_editar_nome_eixo_y_grafico");
     const rotulo_editar_descricao = document.getElementById("rotulo_editar_descricao_grafico");
     const erro_descricao = document.getElementById("erro_descricao_grafico");
     const campo_editar_descricao = document.getElementById("campo_editar_descricao_grafico");
@@ -305,6 +316,9 @@
             nome: item.nome,
             tipo_grafico: item.tipo_grafico === "pr" ? "pr" : "",
             descricao: typeof item.descricao === "string" ? item.descricao : "",
+            nome_eixo_y: typeof item.nome_eixo_y === "string" && item.nome_eixo_y.trim()
+                ? item.nome_eixo_y.trim().slice(0, 40)
+                : NOME_EIXO_Y_PADRAO,
             oculto: item.oculto === true,
             exercicio_id: item.exercicio_id !== undefined ? item.exercicio_id : null,
             exercicios_rastreados: Array.isArray(item.exercicios_rastreados)
@@ -911,8 +925,8 @@
             eh_grafico_sentimento(grafico)
                 ? "Feeling"
                 : eh_grafico_pr(grafico) || eh_grafico_exercicio(grafico)
-                ? (dados_grafico?.unidade || "Y value")
-                : "Y value"
+                ? "Volume"
+                : grafico.nome_eixo_y || NOME_EIXO_Y_PADRAO
         ));
         const marcas_y = el("div", "grafico_marcas_y");
         const plano = el("div", "grafico_plano");
@@ -2404,10 +2418,12 @@
             : grafico_pr ? "Create PR graph" : "Create exercise graph";
         tela_criar.classList.toggle("modo_custom", personalizado);
         campo_nome_custom_container.hidden = !personalizado;
+        campo_nome_eixo_y_custom_container.hidden = !personalizado;
         campo_nome_exercicio_container.hidden = personalizado || grafico_pr;
         campo_exercicio_container.hidden = personalizado;
         campo_descricao_container.hidden = personalizado || grafico_pr;
         campo_nome_custom.value = "";
+        campo_nome_eixo_y_custom.value = NOME_EIXO_Y_PADRAO;
         campo_nome_exercicio.value = "";
         campo_pesquisa.value = "";
         exercicio_escolhido = null;
@@ -2515,6 +2531,9 @@
             nome,
             tipo_grafico: grafico_pr ? "pr" : "",
             descricao: personalizado || grafico_pr ? "" : campo_descricao.value.trim(),
+            nome_eixo_y: personalizado
+                ? campo_nome_eixo_y_custom.value.trim() || NOME_EIXO_Y_PADRAO
+                : "Volume",
             exercicio_id: ex ? ex.id : null,
             exercicios_rastreados: ex ? [String(ex.id)] : [],
             unidade_eixo_y: ex?.pr_unidade || "",
@@ -2618,8 +2637,15 @@
     }
 
     function mostrar_descricao_em_leitura(grafico) {
+        const eh_personalizado = grafico.exercicio_personalizado === true;
         campo_editar_nome_descricao.value = grafico.nome;
         campo_editar_nome_descricao.readOnly = true;
+        texto_nome_eixo_y_descricao.textContent =
+            `Y-axis name: ${grafico.nome_eixo_y || NOME_EIXO_Y_PADRAO}`;
+        texto_nome_eixo_y_descricao.hidden = !eh_personalizado;
+        rotulo_editar_nome_eixo_y.hidden = true;
+        campo_editar_nome_eixo_y.value = grafico.nome_eixo_y || NOME_EIXO_Y_PADRAO;
+        campo_editar_nome_eixo_y.hidden = true;
         texto_descricao.textContent = grafico.descricao || "No description yet.";
         texto_descricao.classList.toggle("sem_descricao", !grafico.descricao);
         rotulo_editar_descricao.hidden = true;
@@ -2637,6 +2663,11 @@
         if (!grafico) return;
         campo_editar_nome_descricao.value = grafico.nome;
         campo_editar_nome_descricao.readOnly = false;
+        const eh_personalizado = grafico.exercicio_personalizado === true;
+        rotulo_editar_nome_eixo_y.hidden = !eh_personalizado;
+        campo_editar_nome_eixo_y.hidden = !eh_personalizado;
+        texto_nome_eixo_y_descricao.hidden = true;
+        campo_editar_nome_eixo_y.value = grafico.nome_eixo_y || NOME_EIXO_Y_PADRAO;
         rotulo_editar_descricao.hidden = false;
         erro_descricao.hidden = true;
         erro_descricao.textContent = "";
@@ -2667,8 +2698,16 @@
             campo_editar_nome_descricao.focus();
             return;
         }
+        const nome_eixo_y = campo_editar_nome_eixo_y.value.trim() || NOME_EIXO_Y_PADRAO;
+        if (nome_eixo_y.length > 40) {
+            erro_descricao.textContent = "Y-axis names can be up to 40 characters long.";
+            erro_descricao.hidden = false;
+            campo_editar_nome_eixo_y.focus();
+            return;
+        }
         grafico.nome = nome;
         grafico.descricao = campo_editar_descricao.value.trim();
+        if (grafico.exercicio_personalizado) grafico.nome_eixo_y = nome_eixo_y;
         if (!guardar_graficos(lista)) return;
         mostrar_descricao_em_leitura(grafico);
         const cartao = [...lista_graficos.querySelectorAll(".cartao_grafico")]
@@ -2680,6 +2719,7 @@
             cartao.setAttribute("aria-label", `Graphic: ${grafico.nome}`);
             const controlos = cartao.parentElement.querySelector(".grafico_controlos_mover");
             if (controlos) controlos.setAttribute("aria-label", `Move graphic ${grafico.nome}`);
+            atualizar_cartao(cartao);
         }
     }
 
