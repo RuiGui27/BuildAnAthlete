@@ -274,16 +274,23 @@ function calcular_dri() {
     const groundContactTime = (takeoff - firstContact) / fps;
     const flightTime = (landing - takeoff) / fps;
     const tiptoe = ler_valor_calculadora("dri-tip-frames");
+    const jumpTiptoe = ler_valor_calculadora("jump-tip-frames");
+    if (tiptoe === null && jumpTiptoe === null) {
+        definir_resultado_calculadora(
+            "dri-frames",
+            "DRI: Enter a valid tiptoe height difference."
+        );
+        return;
+    }
     const driTipUnitEl = document.querySelector('[data-calc="dri-tip-unit-frames"]');
     let tiptoeUnit = tiptoe !== null && driTipUnitEl ? driTipUnitEl.value : null;
-    const jumpTiptoe = ler_valor_calculadora("jump-tip-frames");
     if (tiptoe === null && jumpTiptoe !== null) {
         tiptoeUnit = document.querySelector('[data-calc="jump-unit-frames"]').value;
     }
     const tiptoeValue = tiptoe ?? jumpTiptoe;
-    const tiptoeMeters = tiptoeValue !== null
-        ? (tiptoeUnit === "in" ? tiptoeValue * CENTIMETERS_PER_INCH / 100 : tiptoeValue / 100)
-        : 0;
+    const tiptoeMeters = tiptoeUnit === "in"
+        ? tiptoeValue * CENTIMETERS_PER_INCH / 100
+        : tiptoeValue / 100;
     const fallHeightMeters = fallTime ** 2 * (9.80655 / 2) + tiptoeMeters;
     const jumpHeightMeters = (flightTime / 2) ** 2 * 4.905;
     const dri = (fallHeightMeters + jumpHeightMeters) / (9.80655 * groundContactTime ** 2);
