@@ -1064,8 +1064,8 @@
 
         #lista_graficos {
             top: 132px;
-            left: var(--mobile-gutter);
-            right: var(--mobile-gutter);
+            left: 4px;
+            right: 4px;
             bottom: max(8px, env(safe-area-inset-bottom, 0px));
             gap: 12px;
             padding: 4px 4px 8px 0;
@@ -1118,6 +1118,7 @@
         .grafico_valor_ponto {
             padding: 1px 3px;
             font-size: 10px;
+            max-width: min(220px, calc(100% - 8px));
         }
 
         .grafico_pesquisa_ocultos {
@@ -1154,9 +1155,18 @@
         }
 
         .grafico_item_acoes {
-            align-self: flex-start;
-            gap: 3px;
-            flex-wrap: wrap;
+            align-self: stretch;
+            display: flex;
+            gap: 2px;
+            flex-wrap: nowrap;
+        }
+
+        .grafico_item_acoes > button {
+            flex: 1 1 0;
+            min-width: 0;
+            padding: 4px 2px;
+            font-size: 9px;
+            white-space: nowrap;
         }
 
         .grafico_item_mudar_nome {
@@ -1195,6 +1205,12 @@
         #tela_criar_grafico.modo_custom {
             width: calc(100vw - 2 * var(--mobile-gutter));
             min-height: 180px;
+            aspect-ratio: auto;
+        }
+
+        #tela_criar_grafico.modo_pr {
+            width: calc(100vw - 2 * var(--mobile-gutter));
+            min-height: 160px;
             aspect-ratio: auto;
         }
 
@@ -1255,7 +1271,8 @@
         }
 
         #form_input_valor_grafico select,
-        #form_input_valor_grafico input {
+        #form_input_valor_grafico input,
+        #form_input_valor_grafico textarea {
             padding: 8px;
             font-size: 16px;
         }

@@ -613,9 +613,10 @@
     </div>
   </div>
 
-  <div id="tela_input_valor_grafico" role="dialog" aria-modal="true" aria-labelledby="titulo_input_valor_grafico">
+  <div id="tela_input_valor_grafico" role="dialog" aria-modal="true" aria-labelledby="titulo_input_valor_grafico" aria-describedby="subtitulo_input_valor_grafico">
     <form id="form_input_valor_grafico">
-      <p id="titulo_input_valor_grafico">Input value</p>
+      <p id="titulo_input_valor_grafico">Input Value</p>
+      <p id="subtitulo_input_valor_grafico"></p>
       <label for="seletor_tipo_valor_grafico">Y value</label>
       <select id="seletor_tipo_valor_grafico">
         <option value="single">Single value</option>
@@ -637,6 +638,12 @@
           <input type="number" id="campo_intensidade_grafico" min="0" step="any" inputmode="decimal" required>
         </label>
       </fieldset>
+      <div id="secao_detalhes_ponto_grafico">
+        <label for="campo_detalhes_ponto_grafico">Details
+          <textarea id="campo_detalhes_ponto_grafico" maxlength="64" rows="2"></textarea>
+        </label>
+        <p id="aviso_limite_detalhes_ponto_grafico" role="alert" hidden>Maximum of 64 characters reached.</p>
+      </div>
       <div class="grafico_campos_data">
         <label for="campo_dia_grafico">Day
           <input type="number" id="campo_dia_grafico" min="1" max="31" step="1" inputmode="numeric" required>

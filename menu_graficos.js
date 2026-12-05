@@ -46,6 +46,7 @@
         document.getElementById("intervalo_grafico_exercicio_temporario");
     const menu_principal = document.getElementById("botão_menu");
     const tela_info_exercicio = document.getElementById("tela_info_exercicio");
+    const botoes_adicionar_graficos = document.getElementById("botoes_adicionar_graficos");
     const botao_adicionar = document.getElementById("botao_adicionar_grafico");
     const botao_adicionar_exercicio = document.getElementById("botao_adicionar_grafico_exercicio");
     const botao_adicionar_pr = document.getElementById("botao_adicionar_grafico_pr");
@@ -145,6 +146,11 @@
     const campo_sets = document.getElementById("campo_sets_grafico");
     const campo_reps = document.getElementById("campo_reps_grafico");
     const campo_intensidade = document.getElementById("campo_intensidade_grafico");
+    const campo_detalhes_ponto = document.getElementById("campo_detalhes_ponto_grafico");
+    const secao_detalhes_ponto = document.getElementById("secao_detalhes_ponto_grafico");
+    const subtitulo_input_valor = document.getElementById("subtitulo_input_valor_grafico");
+    const aviso_limite_detalhes_ponto =
+        document.getElementById("aviso_limite_detalhes_ponto_grafico");
     const campo_valor = document.getElementById("campo_valor_grafico");
     const campo_dia = document.getElementById("campo_dia_grafico");
     const campo_mes = document.getElementById("campo_mes_grafico");
@@ -169,9 +175,11 @@
     let exercicios_para_rastrear = [];
     let exercicio_a_adicionar = null;
     let menu_display_original = null;
+    let botoes_adicionar_display_original = null;
     let info_exercicio_aberta_por_grafico = false;
 
     const dialogos_graficos = [
+        tela_grafico_exercicio_temporario,
         tela_criar,
         document.getElementById("tela_remover_grafico"),
         tela_confirmar_remover_ponto_por_data,
@@ -195,6 +203,13 @@
         } else if (!dialogo_aberto && menu_display_original !== null) {
             menu_principal.style.display = menu_display_original;
             menu_display_original = null;
+        }
+        if (dialogo_aberto && botoes_adicionar_display_original === null) {
+            botoes_adicionar_display_original = botoes_adicionar_graficos.style.display;
+            botoes_adicionar_graficos.style.display = "none";
+        } else if (!dialogo_aberto && botoes_adicionar_display_original !== null) {
+            botoes_adicionar_graficos.style.display = botoes_adicionar_display_original;
+            botoes_adicionar_display_original = null;
         }
     }
 
@@ -887,8 +902,11 @@
         const anteriores = pontos_ordenados(grafico, true, dados_grafico)
             .filter(outro => String(outro.item_id) === String(ponto.item_id) && outro.dia < ponto.dia);
         const anterior = anteriores[anteriores.length - 1];
-        if (!anterior) return valor;
-        return `${valor} · ${formatar_mudanca_percentual(anterior.y, ponto.y)}`;
+        const progresso = anterior
+            ? ` · ${formatar_mudanca_percentual(anterior.y, ponto.y)}`
+            : "";
+        const detalhes = typeof ponto.detalhes === "string" ? ponto.detalhes.trim() : "";
+        return `${valor}${progresso}${detalhes ? `\nDetails: ${detalhes}` : ""}`;
     }
 
     // desenha eixos, pontos visíveis e, no máximo, as linhas de um único item ativo
@@ -1615,6 +1633,8 @@
         entrada_valor_aberta = { grafico_id, item_id };
         formulario_input_valor.reset();
         const item = grafico.itens.find(registo => registo.id === item_id);
+        subtitulo_input_valor.textContent = item.nome;
+        secao_detalhes_ponto.hidden = grafico.exercicio_personalizado !== true;
         seletor_tipo_valor.value = item.modo_valor;
         botao_remover_ponto_por_data.hidden = eh_grafico_exercicio(grafico);
         const hoje = new Date();
@@ -1623,6 +1643,7 @@
         campo_ano.value = String(hoje.getFullYear());
         erro_input_valor.textContent = "";
         erro_input_valor.style.display = "none";
+        aviso_limite_detalhes_ponto.hidden = true;
         atualizar_campos_tipo_valor();
         tela_input_valor.style.display = "flex";
         seletor_tipo_valor.focus();
@@ -1635,12 +1656,39 @@
         formulario_input_valor.reset();
         erro_input_valor.textContent = "";
         erro_input_valor.style.display = "none";
+        aviso_limite_detalhes_ponto.hidden = true;
+        subtitulo_input_valor.textContent = "";
     }
 
     function mostrar_erro_input_valor(texto) {
         erro_input_valor.textContent = texto;
         erro_input_valor.style.display = "block";
     }
+
+    function excede_limite_detalhes_ponto(texto) {
+        const inicio = campo_detalhes_ponto.selectionStart ?? campo_detalhes_ponto.value.length;
+        const fim = campo_detalhes_ponto.selectionEnd ?? inicio;
+        return campo_detalhes_ponto.value.length - (fim - inicio) + texto.length > 64;
+    }
+
+    campo_detalhes_ponto.addEventListener("beforeinput", evento => {
+        if (typeof evento.inputType !== "string" || !evento.inputType.startsWith("insert") ||
+            typeof evento.data !== "string") return;
+        if (!excede_limite_detalhes_ponto(evento.data)) return;
+        evento.preventDefault();
+        aviso_limite_detalhes_ponto.hidden = false;
+    });
+    campo_detalhes_ponto.addEventListener("paste", evento => {
+        const texto = evento.clipboardData?.getData("text/plain");
+        if (typeof texto !== "string" || !excede_limite_detalhes_ponto(texto)) return;
+        evento.preventDefault();
+        aviso_limite_detalhes_ponto.hidden = false;
+    });
+    campo_detalhes_ponto.addEventListener("input", () => {
+        if (campo_detalhes_ponto.value.length < 64) {
+            aviso_limite_detalhes_ponto.hidden = true;
+        }
+    });
 
     function obter_dia_input_valor() {
         const campos_data = [campo_dia, campo_mes, campo_ano];
@@ -1727,6 +1775,7 @@
         if (!entrada_valor_aberta || !formulario_input_valor.reportValidity()) return;
 
         const modo_valor = seletor_tipo_valor.value;
+        const detalhes = campo_detalhes_ponto.value.trim();
         const dia = obter_dia_input_valor();
         if (dia === null) return;
         const ano = Number(campo_ano.value);
@@ -1770,6 +1819,7 @@
             dia,
             y,
             modo_valor,
+            ...(detalhes ? { detalhes } : {}),
             ...valores
         });
         item.modo_valor = modo_valor;
@@ -2417,11 +2467,12 @@
             ? "Create custom graph"
             : grafico_pr ? "Create PR graph" : "Create exercise graph";
         tela_criar.classList.toggle("modo_custom", personalizado);
+        tela_criar.classList.toggle("modo_pr", grafico_pr);
         campo_nome_custom_container.hidden = !personalizado;
         campo_nome_eixo_y_custom_container.hidden = !personalizado;
         campo_nome_exercicio_container.hidden = personalizado || grafico_pr;
         campo_exercicio_container.hidden = personalizado;
-        campo_descricao_container.hidden = personalizado || grafico_pr;
+        campo_descricao_container.hidden = grafico_pr;
         campo_nome_custom.value = "";
         campo_nome_eixo_y_custom.value = NOME_EIXO_Y_PADRAO;
         campo_nome_exercicio.value = "";
@@ -2530,7 +2581,7 @@
             id,
             nome,
             tipo_grafico: grafico_pr ? "pr" : "",
-            descricao: personalizado || grafico_pr ? "" : campo_descricao.value.trim(),
+            descricao: grafico_pr ? "" : campo_descricao.value.trim(),
             nome_eixo_y: personalizado
                 ? campo_nome_eixo_y_custom.value.trim() || NOME_EIXO_Y_PADRAO
                 : "Volume",

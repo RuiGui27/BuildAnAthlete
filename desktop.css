@@ -3749,6 +3749,15 @@
         text-align: center;
     }
 
+    #subtitulo_input_valor_grafico {
+        margin: -6px 0 0;
+        color: #17364d;
+        font-size: 16px;
+        font-weight: bold;
+        text-align: center;
+        overflow-wrap: anywhere;
+    }
+
     #tela_item_grafico > label {
         font-size: 14px;
         font-weight: bold;
@@ -4020,7 +4029,8 @@
     }
 
     #form_input_valor_grafico select,
-    #form_input_valor_grafico input {
+    #form_input_valor_grafico input,
+    #form_input_valor_grafico textarea {
         width: 100%;
         min-width: 0;
         box-sizing: border-box;
@@ -4031,6 +4041,23 @@
         color: #222;
         font: inherit;
         font-size: 14px;
+    }
+
+    #campo_detalhes_ponto_grafico {
+        min-height: 56px;
+        resize: vertical;
+    }
+
+    #aviso_limite_detalhes_ponto_grafico {
+        margin: 4px 0 0;
+        color: #9b1c1c;
+        font-size: 12px;
+        font-weight: bold;
+        line-height: 1.35;
+    }
+
+    #aviso_limite_detalhes_ponto_grafico[hidden] {
+        display: none !important;
     }
 
     #form_input_valor_grafico fieldset {
@@ -4300,7 +4327,10 @@
         font-size: 11px;
         font-weight: bold;
         line-height: 1.1;
-        white-space: nowrap;
+        max-width: min(260px, calc(100% - 8px));
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+        text-align: center;
         pointer-events: none;
     }
 
@@ -4626,12 +4656,25 @@
         width: min(420px, calc(100vw - 36px));
         min-height: 190px;
         aspect-ratio: auto;
+        gap: 14px;
+    }
+
+    #tela_criar_grafico.modo_pr {
+        width: min(420px, calc(100vw - 36px));
+        min-height: 170px;
+        aspect-ratio: auto;
     }
 
     #tela_criar_grafico,
-    #tela_item_grafico,
+    #tela_item_grafico {
+        border: 1px solid #24506f;
+    }
+
     #tela_input_valor_grafico {
         border: 1px solid #24506f;
+        min-height: min(520px, calc(100dvh - 24px));
+        max-height: calc(100dvh - 24px);
+        overflow-y: auto;
     }
 
     #tela_criar_grafico [hidden] {
