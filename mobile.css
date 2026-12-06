@@ -1124,6 +1124,14 @@
             grid-template-rows: minmax(0, 1fr) 18px 22px;
         }
 
+        .grafico_navegacao {
+            --grafico_eixo_y_offset: 60px;
+        }
+
+        .grafico_exercicio_temporario_painel .grafico_navegacao {
+            --grafico_eixo_y_offset: 52px;
+        }
+
         .grafico_plano {
             touch-action: pan-y;
         }
@@ -1253,7 +1261,25 @@
             font-size: 17px;
         }
 
-        #area_grafico_exercicio_temporario {
+        #graficos_exercicio_temporario {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 18px;
+        }
+
+        .grafico_exercicio_temporario_janela {
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+
+        #botao_fechar_grafico_exercicio_temporario {
+            position: fixed;
+            top: max(8px, env(safe-area-inset-top, 0px));
+            right: max(8px, env(safe-area-inset-right, 0px));
+            z-index: 1;
+        }
+
+        #area_grafico_exercicio_temporario,
+        #area_grafico_pr_exercicio_temporario {
             height: clamp(200px, 48dvh, 360px) !important;
             grid-template-columns: 18px 34px minmax(0, 1fr);
         }

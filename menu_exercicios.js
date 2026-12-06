@@ -1972,14 +1972,14 @@ function renderizar_lista_exercicios(exercicios) {
         const botao_grafico = document.createElement("button");
         botao_grafico.type = "button";
         botao_grafico.className = "btn_card_graph";
-        botao_grafico.title = `Show graph for ${ex.nome}`;
-        botao_grafico.setAttribute("aria-label", `Show graph for ${ex.nome}`);
+        botao_grafico.title = `Show graphs for ${ex.nome}`;
+        botao_grafico.setAttribute("aria-label", `Show graphs for ${ex.nome}`);
         const rotulo_desktop = document.createElement("span");
         rotulo_desktop.className = "btn_graph_desktop";
-        rotulo_desktop.textContent = "Show graph";
+        rotulo_desktop.textContent = "Show Graphs";
         const rotulo_mobile = document.createElement("span");
         rotulo_mobile.className = "btn_graph_mobile";
-        rotulo_mobile.textContent = "Graph";
+        rotulo_mobile.textContent = "Graphs";
         botao_grafico.append(rotulo_desktop, rotulo_mobile);
         botao_grafico.addEventListener("click", () => {
             if (typeof window.abrir_grafico_exercicio_temporario !== "function") {

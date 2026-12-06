@@ -467,13 +467,27 @@
 
   <div id="tela_grafico_exercicio_temporario" role="dialog" aria-modal="true" aria-labelledby="titulo_grafico_exercicio_temporario">
     <section class="grafico_exercicio_temporario_janela">
-      <button type="button" id="botao_fechar_grafico_exercicio_temporario" aria-label="Close exercise graph">X</button>
+      <button type="button" id="botao_fechar_grafico_exercicio_temporario" aria-label="Close exercise graphs">X</button>
       <h2 id="titulo_grafico_exercicio_temporario" class="grafico_exercicio_temporario_titulo"></h2>
-      <div id="area_grafico_exercicio_temporario" class="grafico_area"></div>
-      <div class="grafico_navegacao">
-        <button type="button" id="botao_grafico_exercicio_temporario_antes" class="grafico_seta">‹ Earlier</button>
-        <span id="intervalo_grafico_exercicio_temporario" class="grafico_intervalo"></span>
-        <button type="button" id="botao_grafico_exercicio_temporario_depois" class="grafico_seta">Later ›</button>
+      <div id="graficos_exercicio_temporario">
+        <section id="painel_grafico_exercicio_temporario" class="grafico_exercicio_temporario_painel">
+          <h3>Volume</h3>
+          <div id="area_grafico_exercicio_temporario" class="grafico_area"></div>
+          <div class="grafico_navegacao">
+            <button type="button" id="botao_grafico_exercicio_temporario_antes" class="grafico_seta">‹ Earlier</button>
+            <span id="intervalo_grafico_exercicio_temporario" class="grafico_intervalo"></span>
+            <button type="button" id="botao_grafico_exercicio_temporario_depois" class="grafico_seta">Later ›</button>
+          </div>
+        </section>
+        <section id="painel_grafico_pr_exercicio_temporario" class="grafico_exercicio_temporario_painel">
+          <h3>PR history</h3>
+          <div id="area_grafico_pr_exercicio_temporario" class="grafico_area"></div>
+          <div class="grafico_navegacao">
+            <button type="button" id="botao_grafico_pr_exercicio_temporario_antes" class="grafico_seta">‹ Earlier</button>
+            <span id="intervalo_grafico_pr_exercicio_temporario" class="grafico_intervalo"></span>
+            <button type="button" id="botao_grafico_pr_exercicio_temporario_depois" class="grafico_seta">Later ›</button>
+          </div>
+        </section>
       </div>
     </section>
   </div>

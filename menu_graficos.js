@@ -33,8 +33,10 @@
 
     const tela_graficos = document.getElementById("tela_graficos");
     const tela_grafico_exercicio_temporario = document.getElementById("tela_grafico_exercicio_temporario");
-    const area_grafico_exercicio_temporario =
-        document.getElementById("area_grafico_exercicio_temporario");
+    const painel_grafico_exercicio_temporario =
+        document.getElementById("painel_grafico_exercicio_temporario");
+    const painel_grafico_pr_exercicio_temporario =
+        document.getElementById("painel_grafico_pr_exercicio_temporario");
     const titulo_grafico_exercicio_temporario =
         document.getElementById("titulo_grafico_exercicio_temporario");
     const botao_fechar_grafico_exercicio_temporario =
@@ -45,6 +47,12 @@
         document.getElementById("botao_grafico_exercicio_temporario_depois");
     const intervalo_grafico_exercicio_temporario =
         document.getElementById("intervalo_grafico_exercicio_temporario");
+    const botao_grafico_pr_exercicio_temporario_antes =
+        document.getElementById("botao_grafico_pr_exercicio_temporario_antes");
+    const botao_grafico_pr_exercicio_temporario_depois =
+        document.getElementById("botao_grafico_pr_exercicio_temporario_depois");
+    const intervalo_grafico_pr_exercicio_temporario =
+        document.getElementById("intervalo_grafico_pr_exercicio_temporario");
     const menu_principal = document.getElementById("botão_menu");
     const tela_info_exercicio = document.getElementById("tela_info_exercicio");
     const botoes_adicionar_graficos = document.getElementById("botoes_adicionar_graficos");
@@ -977,8 +985,10 @@
             "",
             eh_grafico_sentimento(grafico)
                 ? "Feeling"
-                : eh_grafico_pr(grafico) || eh_grafico_exercicio(grafico)
-                ? "Volume"
+                : eh_grafico_pr(grafico)
+                    ? "PR"
+                    : eh_grafico_exercicio(grafico)
+                        ? "Volume"
                 : grafico.nome_eixo_y || NOME_EIXO_Y_PADRAO
         ));
         const marcas_y = el("div", "grafico_marcas_y");
@@ -1293,11 +1303,13 @@
         if (!estado) return;
         titulo_grafico_exercicio_temporario.textContent = estado.grafico.nome;
         const pontos = pontos_ordenados(estado.grafico, false, estado.dados);
+        const pontos_pr = pontos_ordenados(estado.grafico_pr, false, estado.dados_pr);
         const quantidade_dias = dias_visiveis();
         const fim = estado.inicio + quantidade_dias - 1;
+        const fim_pr = estado.inicio_pr + quantidade_dias - 1;
 
         preencher_area(
-            tela_grafico_exercicio_temporario,
+            painel_grafico_exercicio_temporario,
             estado.grafico,
             estado.inicio,
             estado.dados,
@@ -1315,12 +1327,38 @@
                 renderizar_grafico_exercicio_temporario();
             }
         );
+        preencher_area(
+            painel_grafico_pr_exercicio_temporario,
+            estado.grafico_pr,
+            estado.inicio_pr,
+            estado.dados_pr,
+            true,
+            ponto => {
+                const estado_ponto = estado_cartao(estado.grafico_pr.id);
+                estado_ponto.ponto_em_destaque =
+                    estado_ponto.ponto_em_destaque === ponto.id ? null : ponto.id;
+                renderizar_grafico_exercicio_temporario();
+            },
+            (direcao, dias = 1) => {
+                if (!pontos_pr.some(ponto =>
+                    direcao > 0 ? ponto.dia > fim_pr : ponto.dia < estado.inicio_pr
+                )) return;
+                estado.inicio_pr += direcao * dias;
+                renderizar_grafico_exercicio_temporario();
+            }
+        );
         intervalo_grafico_exercicio_temporario.textContent =
             `${formatar_dia_completo(estado.inicio)} – ${formatar_dia_completo(fim)}`;
+        intervalo_grafico_pr_exercicio_temporario.textContent =
+            `${formatar_dia_completo(estado.inicio_pr)} – ${formatar_dia_completo(fim_pr)}`;
         botao_grafico_exercicio_temporario_antes.disabled =
             !pontos.some(ponto => ponto.dia < estado.inicio);
         botao_grafico_exercicio_temporario_depois.disabled =
             !pontos.some(ponto => ponto.dia > fim);
+        botao_grafico_pr_exercicio_temporario_antes.disabled =
+            !pontos_pr.some(ponto => ponto.dia < estado.inicio_pr);
+        botao_grafico_pr_exercicio_temporario_depois.disabled =
+            !pontos_pr.some(ponto => ponto.dia > fim_pr);
     }
 
     function abrir_grafico_exercicio_temporario(exercicio_id) {
@@ -1348,14 +1386,27 @@
         const pontos = pontos_ordenados(grafico, false, dados);
         const quantidade_dias = dias_visiveis();
         const ultimo_dia = pontos.length ? pontos[pontos.length - 1].dia : dia_de_hoje();
+        const grafico_pr = {
+            ...grafico,
+            id: `${grafico.id}-pr`,
+            tipo_grafico: "pr"
+        };
+        const dados_pr = dados_grafico_pr(grafico_pr);
+        const pontos_pr = pontos_ordenados(grafico_pr, false, dados_pr);
+        const ultimo_dia_pr = pontos_pr.length ? pontos_pr[pontos_pr.length - 1].dia : dia_de_hoje();
 
         grafico_exercicio_temporario_aberto = {
             grafico,
             dados,
-            inicio: ultimo_dia - quantidade_dias + 1
+            inicio: ultimo_dia - quantidade_dias + 1,
+            grafico_pr,
+            dados_pr,
+            inicio_pr: ultimo_dia_pr - quantidade_dias + 1
         };
         series_com_linhas.set(grafico.id, String(exercicio.id));
         tela_grafico_exercicio_temporario.dataset.id = grafico.id;
+        painel_grafico_exercicio_temporario.dataset.id = grafico.id;
+        painel_grafico_pr_exercicio_temporario.dataset.id = grafico_pr.id;
         fechar_info_exercicio();
         tela_grafico_exercicio_temporario.style.display = "flex";
         renderizar_grafico_exercicio_temporario();
@@ -1368,16 +1419,27 @@
         renderizar_grafico_exercicio_temporario();
     }
 
+    function mover_janela_grafico_pr_exercicio_temporario(direcao) {
+        if (!grafico_exercicio_temporario_aberto) return;
+        grafico_exercicio_temporario_aberto.inicio_pr += direcao * dias_visiveis();
+        renderizar_grafico_exercicio_temporario();
+    }
+
     function fechar_grafico_exercicio_temporario() {
         if (grafico_exercicio_temporario_aberto) {
             const id = grafico_exercicio_temporario_aberto.grafico.id;
+            const id_pr = grafico_exercicio_temporario_aberto.grafico_pr.id;
             estados_cartoes.delete(id);
+            estados_cartoes.delete(id_pr);
             janelas.delete(id);
+            janelas.delete(id_pr);
             series_com_linhas.delete(id);
         }
         grafico_exercicio_temporario_aberto = null;
         tela_grafico_exercicio_temporario.style.display = "none";
         delete tela_grafico_exercicio_temporario.dataset.id;
+        delete painel_grafico_exercicio_temporario.dataset.id;
+        delete painel_grafico_pr_exercicio_temporario.dataset.id;
     }
 
     function atualizar_lista_itens(cartao, grafico) {
@@ -2696,6 +2758,14 @@
     botao_grafico_exercicio_temporario_depois.addEventListener(
         "click",
         () => mover_janela_grafico_exercicio_temporario(1)
+    );
+    botao_grafico_pr_exercicio_temporario_antes.addEventListener(
+        "click",
+        () => mover_janela_grafico_pr_exercicio_temporario(-1)
+    );
+    botao_grafico_pr_exercicio_temporario_depois.addEventListener(
+        "click",
+        () => mover_janela_grafico_pr_exercicio_temporario(1)
     );
     tela_grafico_exercicio_temporario.addEventListener("click", evento => {
         if (evento.target === tela_grafico_exercicio_temporario) {
