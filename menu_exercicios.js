@@ -1969,6 +1969,27 @@ function renderizar_lista_exercicios(exercicios) {
             ${temLink ? `<div class="card_ex_rodape">${linkHtml}</div>` : ""}
         `;
 
+        const botao_grafico = document.createElement("button");
+        botao_grafico.type = "button";
+        botao_grafico.className = "btn_card_graph";
+        botao_grafico.title = `Show graph for ${ex.nome}`;
+        botao_grafico.setAttribute("aria-label", `Show graph for ${ex.nome}`);
+        const rotulo_desktop = document.createElement("span");
+        rotulo_desktop.className = "btn_graph_desktop";
+        rotulo_desktop.textContent = "Show graph";
+        const rotulo_mobile = document.createElement("span");
+        rotulo_mobile.className = "btn_graph_mobile";
+        rotulo_mobile.textContent = "Graph";
+        botao_grafico.append(rotulo_desktop, rotulo_mobile);
+        botao_grafico.addEventListener("click", () => {
+            if (typeof window.abrir_grafico_exercicio_temporario !== "function") {
+                console.error("The temporary exercise graph is not available.");
+                return;
+            }
+            window.abrir_grafico_exercicio_temporario(ex.id);
+        });
+        card.querySelector(".card_ex_acoes").appendChild(botao_grafico);
+
         linha_card.append(selecao, card);
         container.appendChild(linha_card);
     });

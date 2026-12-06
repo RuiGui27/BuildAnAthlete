@@ -1024,17 +1024,43 @@
       }
 
       .card_ex_topo {
-        flex-direction: column;
-        gap: 8px;
+        display: contents;
+      }
+
+      .card_ex_info_principal {
+        order: 0;
+      }
+
+      .card_ex_descricao {
+        order: 1;
+      }
+
+      .card_ex_rodape {
+        order: 2;
       }
 
       .card_ex_acoes {
         width: 100%;
+        gap: 4px;
+        order: 3;
       }
 
       .card_ex_acoes button {
-        flex: 1;
+        flex: 1 1 0;
+        min-width: 0;
         min-height: 38px;
+        padding-right: 3px;
+        padding-left: 3px;
+        font-size: 11px;
+        white-space: nowrap;
+      }
+
+      .btn_graph_desktop {
+        display: none;
+      }
+
+      .btn_graph_mobile {
+        display: inline;
       }
 
       .card_ex_rodape {

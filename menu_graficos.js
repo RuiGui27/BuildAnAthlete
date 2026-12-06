@@ -18,6 +18,7 @@
 (function () {
     const CHAVE_GRAFICOS = "graficos";
     const CHAVE_ORDEM_GRAFICOS = "ordem_graficos";
+    const CHAVE_SERIES_COM_LINHAS = "series_com_linhas_graficos";
     const CHAVE_TREINOS = "treinos";
     const CHAVE_SENTIMENTO_OCULTO = "grafico_sentimento_oculto";
     const ID_GRAFICO_SENTIMENTO = "__overall_feeling_over_time__";
@@ -169,6 +170,7 @@
     let editor_item = null;
     let item_a_remover = null;
     const series_com_linhas = new Map();
+    carregar_series_com_linhas();
     let entrada_valor_aberta = null;
     let ponto_a_remover_por_data = null;
     let estado_tracking_aberto = null;
@@ -292,6 +294,39 @@
     }
 
     /* ---------- armazenamento ---------- */
+
+    function carregar_series_com_linhas() {
+        try {
+            const dados = JSON.parse(localStorage.getItem(CHAVE_SERIES_COM_LINHAS) || "{}");
+            if (!dados || typeof dados !== "object" || Array.isArray(dados)) {
+                throw new TypeError("Saved graph line visibility must be an object.");
+            }
+            Object.entries(dados).forEach(([grafico_id, serie_id]) => {
+                if (typeof serie_id === "string" && serie_id) {
+                    series_com_linhas.set(grafico_id, serie_id);
+                }
+            });
+        } catch (erro) {
+            console.error("Could not read saved graph line visibility:", erro);
+        }
+    }
+
+    function guardar_series_com_linhas() {
+        try {
+            localStorage.setItem(CHAVE_SERIES_COM_LINHAS, JSON.stringify(Object.fromEntries(series_com_linhas)));
+        } catch (erro) {
+            console.error("Could not save graph line visibility:", erro);
+        }
+    }
+
+    function definir_serie_com_linhas(grafico_id, serie_id) {
+        series_com_linhas.set(grafico_id, serie_id);
+        guardar_series_com_linhas();
+    }
+
+    function remover_serie_com_linhas(grafico_id) {
+        if (series_com_linhas.delete(grafico_id)) guardar_series_com_linhas();
+    }
 
     function normalizar_grafico(item) {
         if (!item || typeof item.nome !== "string") return null;
@@ -1436,16 +1471,16 @@
         item.visivel = !item.visivel;
         if (!guardar_graficos(lista)) return;
         if (!item.visivel && series_com_linhas.get(grafico_id) === item_id) {
-            series_com_linhas.delete(grafico_id);
+            remover_serie_com_linhas(grafico_id);
         }
         atualizar_todos_os_cartoes();
     }
 
     function alternar_linhas_item(grafico_id, item_id) {
         if (series_com_linhas.has(grafico_id) && series_com_linhas.get(grafico_id) === item_id) {
-            series_com_linhas.delete(grafico_id);
+            remover_serie_com_linhas(grafico_id);
         } else {
-            series_com_linhas.set(grafico_id, item_id);
+            definir_serie_com_linhas(grafico_id, item_id);
         }
         atualizar_todos_os_cartoes();
     }
@@ -1531,7 +1566,7 @@
         const estado = estado_cartao(grafico.id);
         estado.pontos = estado.pontos.filter(id => !ids_pontos.has(id));
         if (series_com_linhas.get(grafico.id) === item_a_remover.item_id) {
-            series_com_linhas.delete(grafico.id);
+            remover_serie_com_linhas(grafico.id);
         }
         fechar_confirmacao_remover_item();
         const cartao = [...lista_graficos.querySelectorAll(".cartao_grafico")]
@@ -2286,7 +2321,7 @@
             untrack.type = "button";
             untrack.addEventListener("click", () => {
                 estado_tracking_aberto.ids = estado_tracking_aberto.ids.filter(item => item !== id);
-                if (series_com_linhas.get(grafico.id) === String(id)) series_com_linhas.delete(grafico.id);
+                if (series_com_linhas.get(grafico.id) === String(id)) remover_serie_com_linhas(grafico.id);
                 atualizar_todos_os_cartoes();
                 renderizar_tracking_exercicios();
             });
@@ -2316,7 +2351,7 @@
     function alternar_mesclagem_exercicios() {
         if (!estado_tracking_aberto) return;
         estado_tracking_aberto.mesclado = !estado_tracking_aberto.mesclado;
-        series_com_linhas.delete(estado_tracking_aberto.grafico_id);
+        remover_serie_com_linhas(estado_tracking_aberto.grafico_id);
         atualizar_todos_os_cartoes();
         renderizar_tracking_exercicios();
     }
@@ -2337,7 +2372,7 @@
         if ((grafico.exercicios_mesclados && serie_ativa !== SERIE_MESCLADA) ||
             (!grafico.exercicios_mesclados &&
                 (serie_ativa === SERIE_MESCLADA || !grafico.exercicios_rastreados.includes(serie_ativa)))) {
-            series_com_linhas.delete(grafico.id);
+            remover_serie_com_linhas(grafico.id);
         }
         fechar_tracking_exercicios();
         const cartao = [...lista_graficos.querySelectorAll(".cartao_grafico")]
@@ -2635,7 +2670,7 @@
         if (!guardar_graficos(lista)) return;
         janelas.delete(id);
         estados_cartoes.delete(id);
-        series_com_linhas.delete(id);
+        remover_serie_com_linhas(id);
         fechar_remover_grafico();
         renderizar_graficos();
     }
