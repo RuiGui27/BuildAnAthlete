@@ -867,7 +867,7 @@ function so_numeros(input) {
 
 /* ---------- tabela de séries: secções (reps | intensidade) x grupos de séries ---------- */
 
-const UNIDADES_INTENSIDADE = ["%", "Lb", "Kg", "RIR", "RPE", "m/s", "yards", "meters", "cm", "in", "W", "GCT (s)", "__", "submax", "BW"];
+const UNIDADES_INTENSIDADE = ["%", "Lb", "Kg", "RIR", "RPE", "m/s", "yr/s", "Km/h", "M/h", "yards", "meters", "cm", "in", "W", "GCT (s)", "__", "submax", "BW"];
 const TIPOS_SERIE = ["reps", "%", "RIR", "RPE", "yards", "meters", "Km", "miles", "seconds", "minuts", "hours", "__"];
 const UNIDADES_PR_SEM_CALCULO = new Set(["%", "seconds", "minutes", "minuts", "hours", "bw"]);
 const MAX_SECOES_TABELA = 8;
