@@ -72,6 +72,12 @@
     const campo_nome_custom_container = document.getElementById("campo_nome_custom_container");
     const campo_nome_eixo_y_custom_container =
         document.getElementById("campo_nome_eixo_y_custom_container");
+    const campo_escala_y_custom_container =
+        document.getElementById("campo_escala_y_custom_container");
+    const seletor_escala_y_custom =
+        document.getElementById("seletor_escala_y_custom_grafico");
+    const campo_limite_y_custom =
+        document.getElementById("campo_limite_y_custom_grafico");
     const campo_nome_exercicio_container = document.getElementById("campo_nome_exercicio_container");
     const campo_exercicio_container = document.getElementById("campo_exercicio_container");
     const campo_pesquisa = document.getElementById("campo_pesquisa_grafico");
@@ -105,6 +111,14 @@
         document.getElementById("rotulo_editar_nome_eixo_y_grafico");
     const campo_editar_nome_eixo_y =
         document.getElementById("campo_editar_nome_eixo_y_grafico");
+    const texto_escala_y_descricao =
+        document.getElementById("texto_escala_y_descricao_grafico");
+    const rotulo_editar_escala_y =
+        document.getElementById("rotulo_editar_escala_y_grafico");
+    const seletor_editar_escala_y =
+        document.getElementById("seletor_editar_escala_y_grafico");
+    const campo_editar_limite_y =
+        document.getElementById("campo_editar_limite_y_grafico");
     const rotulo_editar_descricao = document.getElementById("rotulo_editar_descricao_grafico");
     const erro_descricao = document.getElementById("erro_descricao_grafico");
     const campo_editar_descricao = document.getElementById("campo_editar_descricao_grafico");
@@ -338,6 +352,11 @@
 
     function normalizar_grafico(item) {
         if (!item || typeof item.nome !== "string") return null;
+        const limite_eixo_y = Number(item.limite_eixo_y);
+        const escala_y_modo = item.escala_y_modo === "fixed" &&
+            Number.isFinite(limite_eixo_y) && limite_eixo_y > 0
+            ? "fixed"
+            : "flexible";
         const normalizar_pontos = pontos => Array.isArray(pontos)
             ? pontos.filter(p => p && Number.isFinite(p.dia) && Number.isFinite(p.y))
                 .map(p => ({ ...p, id: String(p.id || gerar_id()) }))
@@ -377,6 +396,8 @@
             nome_eixo_y: typeof item.nome_eixo_y === "string" && item.nome_eixo_y.trim()
                 ? item.nome_eixo_y.trim().slice(0, 40)
                 : NOME_EIXO_Y_PADRAO,
+            escala_y_modo,
+            limite_eixo_y: escala_y_modo === "fixed" ? limite_eixo_y : null,
             oculto: item.oculto === true,
             exercicio_id: item.exercicio_id !== undefined ? item.exercicio_id : null,
             exercicios_rastreados: Array.isArray(item.exercicios_rastreados)
@@ -930,6 +951,15 @@
         return { topo, marcas };
     }
 
+    function escala_y_fixa(limite) {
+        return {
+            topo: limite,
+            marcas: Array.from({ length: 6 }, (_, indice) =>
+                indice === 5 ? limite : limite / 5 * indice
+            )
+        };
+    }
+
     // primeiro dia visível: por defeito, os 10 dias que acabam no último ponto (ou em hoje, sem pontos)
     function inicio_da_janela(grafico, pontos_do_grafico = null) {
         if (!janelas.has(grafico.id)) {
@@ -1001,13 +1031,20 @@
             marcas_x.appendChild(marca);
         }
 
-        if (pontos_visiveis.length > 0) {
-            const escala = escala_y(Math.max(...pontos_visiveis.map(p => p.y)));
-            const posicao_y = valor => (valor / escala.topo) * 100;
+        if (pontos_visiveis.length > 0 || grafico.escala_y_modo === "fixed") {
+            const escala = grafico.escala_y_modo === "fixed"
+                ? escala_y_fixa(grafico.limite_eixo_y)
+                : escala_y(Math.max(...pontos_visiveis.map(p => p.y)));
+            const posicao_y = valor => Math.min(valor / escala.topo, 1) * 100;
 
             escala.marcas.forEach(valor => {
                 const altura = posicao_y(valor) + "%";
-                const marca = el("span", "grafico_marca_y", formatar_numero(valor));
+                const texto_valor = grafico.escala_y_modo === "fixed" && valor === escala.topo
+                    ? formatar_valor_exato(valor)
+                    : grafico.escala_y_modo === "fixed"
+                        ? valor.toLocaleString("en-US", { maximumFractionDigits: 6 })
+                        : formatar_numero(valor);
+                const marca = el("span", "grafico_marca_y", texto_valor);
                 marca.style.bottom = altura;
                 marcas_y.appendChild(marca);
 
@@ -2567,11 +2604,15 @@
         tela_criar.classList.toggle("modo_pr", grafico_pr);
         campo_nome_custom_container.hidden = !personalizado;
         campo_nome_eixo_y_custom_container.hidden = !personalizado;
+        campo_escala_y_custom_container.hidden = !personalizado;
         campo_nome_exercicio_container.hidden = personalizado || grafico_pr;
         campo_exercicio_container.hidden = personalizado;
         campo_descricao_container.hidden = grafico_pr;
         campo_nome_custom.value = "";
         campo_nome_eixo_y_custom.value = NOME_EIXO_Y_PADRAO;
+        seletor_escala_y_custom.value = "flexible";
+        campo_limite_y_custom.value = "";
+        atualizar_visibilidade_limite_escala(seletor_escala_y_custom, campo_limite_y_custom);
         campo_nome_exercicio.value = "";
         campo_pesquisa.value = "";
         exercicio_escolhido = null;
@@ -2597,6 +2638,12 @@
     function mostrar_erro(texto) {
         erro_criar.textContent = texto;
         erro_criar.style.display = texto ? "block" : "none";
+    }
+
+    function atualizar_visibilidade_limite_escala(seletor, campo) {
+        const escala_fixa = seletor.value === "fixed";
+        campo.hidden = !escala_fixa;
+        campo.required = escala_fixa;
     }
 
     function esconder_sugestoes() {
@@ -2670,6 +2717,14 @@
             (personalizado ? campo_nome_custom : campo_nome_exercicio).focus();
             return;
         }
+        const escala_y_modo = personalizado ? seletor_escala_y_custom.value : "flexible";
+        const limite_eixo_y = escala_y_modo === "fixed" ? campo_limite_y_custom.valueAsNumber : null;
+        if (personalizado && escala_y_modo === "fixed" &&
+            (!Number.isFinite(limite_eixo_y) || limite_eixo_y <= 0)) {
+            mostrar_erro("Enter a Y-axis maximum greater than 0.");
+            campo_limite_y_custom.focus();
+            return;
+        }
 
         const lista = ler_graficos();
         const id = gerar_id();
@@ -2682,6 +2737,8 @@
             nome_eixo_y: personalizado
                 ? campo_nome_eixo_y_custom.value.trim() || NOME_EIXO_Y_PADRAO
                 : "Volume",
+            escala_y_modo,
+            limite_eixo_y,
             exercicio_id: ex ? ex.id : null,
             exercicios_rastreados: ex ? [String(ex.id)] : [],
             unidade_eixo_y: ex?.pr_unidade || "",
@@ -2739,6 +2796,12 @@
 
     botao_cancelar_remover.addEventListener("click", fechar_remover_grafico);
     botao_confirmar_remover.addEventListener("click", confirmar_remover_grafico);
+    seletor_escala_y_custom.addEventListener("change", () =>
+        atualizar_visibilidade_limite_escala(seletor_escala_y_custom, campo_limite_y_custom)
+    );
+    seletor_editar_escala_y.addEventListener("change", () =>
+        atualizar_visibilidade_limite_escala(seletor_editar_escala_y, campo_editar_limite_y)
+    );
     botao_cancelar_item.addEventListener("click", fechar_editor_item);
     botao_guardar_item.addEventListener("click", guardar_nome_item);
     botao_cancelar_remover_item.addEventListener("click", fechar_confirmacao_remover_item);
@@ -2799,9 +2862,16 @@
         texto_nome_eixo_y_descricao.textContent =
             `Y-axis name: ${grafico.nome_eixo_y || NOME_EIXO_Y_PADRAO}`;
         texto_nome_eixo_y_descricao.hidden = !eh_personalizado;
+        texto_escala_y_descricao.textContent = grafico.escala_y_modo === "fixed"
+            ? `Y-axis scale: Set scale (0 to ${formatar_valor_exato(grafico.limite_eixo_y)})`
+            : "Y-axis scale: Flexible scale";
+        texto_escala_y_descricao.hidden = !eh_personalizado;
         rotulo_editar_nome_eixo_y.hidden = true;
         campo_editar_nome_eixo_y.value = grafico.nome_eixo_y || NOME_EIXO_Y_PADRAO;
         campo_editar_nome_eixo_y.hidden = true;
+        rotulo_editar_escala_y.hidden = true;
+        seletor_editar_escala_y.hidden = true;
+        campo_editar_limite_y.hidden = true;
         texto_descricao.textContent = grafico.descricao || "No description yet.";
         texto_descricao.classList.toggle("sem_descricao", !grafico.descricao);
         rotulo_editar_descricao.hidden = true;
@@ -2822,6 +2892,13 @@
         const eh_personalizado = grafico.exercicio_personalizado === true;
         rotulo_editar_nome_eixo_y.hidden = !eh_personalizado;
         campo_editar_nome_eixo_y.hidden = !eh_personalizado;
+        rotulo_editar_escala_y.hidden = !eh_personalizado;
+        seletor_editar_escala_y.hidden = !eh_personalizado;
+        seletor_editar_escala_y.value = grafico.escala_y_modo;
+        campo_editar_limite_y.value = grafico.escala_y_modo === "fixed"
+            ? String(grafico.limite_eixo_y)
+            : "";
+        atualizar_visibilidade_limite_escala(seletor_editar_escala_y, campo_editar_limite_y);
         texto_nome_eixo_y_descricao.hidden = true;
         campo_editar_nome_eixo_y.value = grafico.nome_eixo_y || NOME_EIXO_Y_PADRAO;
         rotulo_editar_descricao.hidden = false;
@@ -2861,9 +2938,22 @@
             campo_editar_nome_eixo_y.focus();
             return;
         }
+        const escala_y_modo = seletor_editar_escala_y.value;
+        const limite_eixo_y = escala_y_modo === "fixed" ? campo_editar_limite_y.valueAsNumber : null;
+        if (grafico.exercicio_personalizado && escala_y_modo === "fixed" &&
+            (!Number.isFinite(limite_eixo_y) || limite_eixo_y <= 0)) {
+            erro_descricao.textContent = "Enter a Y-axis maximum greater than 0.";
+            erro_descricao.hidden = false;
+            campo_editar_limite_y.focus();
+            return;
+        }
         grafico.nome = nome;
         grafico.descricao = campo_editar_descricao.value.trim();
-        if (grafico.exercicio_personalizado) grafico.nome_eixo_y = nome_eixo_y;
+        if (grafico.exercicio_personalizado) {
+            grafico.nome_eixo_y = nome_eixo_y;
+            grafico.escala_y_modo = escala_y_modo;
+            grafico.limite_eixo_y = limite_eixo_y;
+        }
         if (!guardar_graficos(lista)) return;
         mostrar_descricao_em_leitura(grafico);
         const cartao = [...lista_graficos.querySelectorAll(".cartao_grafico")]
