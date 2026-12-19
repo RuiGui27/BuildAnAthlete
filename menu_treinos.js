@@ -2849,10 +2849,15 @@ const menu_principal = document.getElementById("botão_menu");
 menu_principal.querySelector("button").addEventListener("click", () => {
     menu_principal.classList.toggle("menu_aberto");
     menu_principal.classList.remove("menu_fechar");
+    menu_principal.querySelector("button").setAttribute(
+        "aria-expanded",
+        String(menu_principal.classList.contains("menu_aberto"))
+    );
 });
 menu_principal.querySelectorAll(".opcoes a").forEach(link => {
     link.addEventListener("click", () => {
         menu_principal.classList.remove("menu_aberto");
         menu_principal.classList.add("menu_fechar");
+        menu_principal.querySelector("button").setAttribute("aria-expanded", "false");
     });
 });

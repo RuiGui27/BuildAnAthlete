@@ -41,6 +41,10 @@
         document.getElementById("titulo_grafico_exercicio_temporario");
     const botao_fechar_grafico_exercicio_temporario =
         document.getElementById("botao_fechar_grafico_exercicio_temporario");
+    const botao_home_grafico_exercicio_temporario =
+        document.getElementById("botao_home_grafico_exercicio_temporario");
+    const botao_home_grafico_pr_exercicio_temporario =
+        document.getElementById("botao_home_grafico_pr_exercicio_temporario");
     const botao_grafico_exercicio_temporario_antes =
         document.getElementById("botao_grafico_exercicio_temporario_antes");
     const botao_grafico_exercicio_temporario_depois =
@@ -1462,6 +1466,12 @@
         renderizar_grafico_exercicio_temporario();
     }
 
+    function voltar_grafico_exercicio_temporario_a_hoje(chave_inicio) {
+        if (!grafico_exercicio_temporario_aberto) return;
+        grafico_exercicio_temporario_aberto[chave_inicio] = dia_de_hoje() - (dias_visiveis() - 1);
+        renderizar_grafico_exercicio_temporario();
+    }
+
     function fechar_grafico_exercicio_temporario() {
         if (grafico_exercicio_temporario_aberto) {
             const id = grafico_exercicio_temporario_aberto.grafico.id;
@@ -1746,6 +1756,13 @@
         const grafico = ler_grafico(cartao.dataset.id);
         if (!grafico) return;
         janelas.set(grafico.id, inicio_da_janela(grafico) + quantidade_dias);
+        atualizar_cartao(cartao);
+    }
+
+    function voltar_janela_a_hoje(cartao) {
+        const grafico = ler_grafico(cartao.dataset.id);
+        if (!grafico) return;
+        janelas.set(grafico.id, dia_de_hoje() - (dias_visiveis() - 1));
         atualizar_cartao(cartao);
     }
 
@@ -2255,6 +2272,12 @@
         titulo.title = nome;
 
         topo.appendChild(titulo);
+        const botao_home = el("button", "grafico_botao_descricao grafico_botao_home", "⌂");
+        botao_home.type = "button";
+        botao_home.setAttribute("aria-label", "Go to current dates");
+        botao_home.title = "Go to current dates";
+        botao_home.addEventListener("click", () => voltar_janela_a_hoje(cartao));
+        topo.appendChild(botao_home);
         if (!eh_grafico_pr(grafico) && !eh_grafico_sentimento(grafico)) {
             const botao_descricao = el("button", "grafico_botao_descricao", "+Info");
             botao_descricao.type = "button";
@@ -2813,6 +2836,12 @@
     botao_fechar_grafico_exercicio_temporario.addEventListener(
         "click",
         fechar_grafico_exercicio_temporario
+    );
+    botao_home_grafico_exercicio_temporario.addEventListener("click", () =>
+        voltar_grafico_exercicio_temporario_a_hoje("inicio")
+    );
+    botao_home_grafico_pr_exercicio_temporario.addEventListener("click", () =>
+        voltar_grafico_exercicio_temporario_a_hoje("inicio_pr")
     );
     botao_grafico_exercicio_temporario_antes.addEventListener(
         "click",

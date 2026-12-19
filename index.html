@@ -13,9 +13,9 @@
 
 <body>
   <div id="botão_menu" class="menu">
-    <button type="button">Menus</button>
+    <button type="button" aria-expanded="false" aria-controls="opcoes_menu_principal">Menus</button>
 
-    <div class="opcoes">
+    <div class="opcoes" id="opcoes_menu_principal">
         <a href="#" onclick="abrir_calendario(); return false;">Workout schedule</a>
         <a href="#" onclick="abrir_dicionario_exercicios(); return false;">Dictionary of exercises</a>
         <a href="#" onclick="abrir_graficos(); return false;">Graphics</a>
@@ -33,6 +33,39 @@
 
   <button type="button" id="botao_bloco_notas" onclick="abrir_bloco_notas()">Note Block</button>
   <button type="button" id="botao_calculadora" onclick="abrir_calculadora()">Calc</button>
+  <button type="button" id="botao_contar_dias" onclick="abrir_contador_datas()">Count</button>
+
+  <div id="tela_contador_datas" role="dialog" aria-modal="true" aria-labelledby="titulo_contador_datas" aria-hidden="true">
+    <section class="contador_datas_janela">
+      <header class="contador_datas_topo">
+        <h2 id="titulo_contador_datas">Count weeks and days</h2>
+        <button type="button" id="fechar_contador_datas" title="Close date counter" aria-label="Close date counter" onclick="fechar_contador_datas()">X</button>
+      </header>
+      <div class="contador_datas_corpo">
+        <div class="contador_data_grupo">
+          <label for="data_inicial_dia">First date</label>
+          <div class="contador_data_campos">
+            <input type="number" id="data_inicial_dia" min="1" max="31" step="1" inputmode="numeric" placeholder="Day" aria-label="First date day">
+            <input type="number" id="data_inicial_mes" min="1" max="12" step="1" inputmode="numeric" placeholder="Month" aria-label="First date month">
+            <input type="number" id="data_inicial_ano" min="1" max="9999" step="1" inputmode="numeric" aria-label="First date year">
+          </div>
+        </div>
+        <div class="contador_data_grupo">
+          <label for="data_final_dia">Second date</label>
+          <div class="contador_data_campos">
+            <input type="number" id="data_final_dia" min="1" max="31" step="1" inputmode="numeric" placeholder="Day" aria-label="Second date day">
+            <input type="number" id="data_final_mes" min="1" max="12" step="1" inputmode="numeric" placeholder="Month" aria-label="Second date month">
+            <input type="number" id="data_final_ano" min="1" max="9999" step="1" inputmode="numeric" aria-label="Second date year">
+          </div>
+        </div>
+        <p id="contador_datas_instrucao" role="status">Enter two valid dates to see the result.</p>
+        <div id="contador_datas_resultado" aria-live="polite" hidden>
+          <p id="contador_resultado_semanas"></p>
+          <p id="contador_resultado_dias"></p>
+        </div>
+      </div>
+    </section>
+  </div>
 
   <button id="botao_mes_anterior" onclick="mudar_mes('-')"><</button>
   <button type="button" id="botao_home_calendario" title="Current month" aria-label="Current month" onclick="ir_para_mes_atual()">⌂</button>
@@ -471,7 +504,10 @@
       <h2 id="titulo_grafico_exercicio_temporario" class="grafico_exercicio_temporario_titulo"></h2>
       <div id="graficos_exercicio_temporario">
         <section id="painel_grafico_exercicio_temporario" class="grafico_exercicio_temporario_painel">
-          <h3>Volume</h3>
+          <div class="grafico_exercicio_temporario_topo">
+            <h3>Volume</h3>
+            <button type="button" id="botao_home_grafico_exercicio_temporario" class="grafico_botao_descricao grafico_botao_home" title="Go to current dates" aria-label="Go to current dates">⌂</button>
+          </div>
           <div id="area_grafico_exercicio_temporario" class="grafico_area"></div>
           <div class="grafico_navegacao">
             <button type="button" id="botao_grafico_exercicio_temporario_antes" class="grafico_seta">‹ Earlier</button>
@@ -480,7 +516,10 @@
           </div>
         </section>
         <section id="painel_grafico_pr_exercicio_temporario" class="grafico_exercicio_temporario_painel">
-          <h3>PR history</h3>
+          <div class="grafico_exercicio_temporario_topo">
+            <h3>PR history</h3>
+            <button type="button" id="botao_home_grafico_pr_exercicio_temporario" class="grafico_botao_descricao grafico_botao_home" title="Go to current dates" aria-label="Go to current dates">⌂</button>
+          </div>
           <div id="area_grafico_pr_exercicio_temporario" class="grafico_area"></div>
           <div class="grafico_navegacao">
             <button type="button" id="botao_grafico_pr_exercicio_temporario_antes" class="grafico_seta">‹ Earlier</button>
@@ -760,5 +799,6 @@
   <script src="menu_graficos.js"></script>
   <script src="calculator.js"></script>
   <script src="backup.js"></script>
+  <script src="date_counter.js"></script>
 </body>
 </html>

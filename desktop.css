@@ -24,11 +24,6 @@
         background: lightgray;
     }
 
-    /* Mostra o menu quando o rato está em cima */
-    .menu:hover .opcoes {
-        display: block;
-    }   
-
     .menu.menu_aberto .opcoes {
         display: block;
     }
@@ -49,6 +44,112 @@
       top: 35px;
       left: 230px;
       z-index: 1500;
+    }
+
+    #botao_contar_dias {
+      position: absolute;
+      top: 35px;
+      left: 300px;
+      z-index: 1500;
+    }
+
+    #tela_contador_datas {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 8000;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      box-sizing: border-box;
+      background: rgba(14, 31, 43, 0.72);
+      font-family: Arial, sans-serif;
+    }
+
+    .contador_datas_janela {
+      position: relative;
+      width: min(460px, 100%);
+      padding: 18px;
+      border: 2px solid #fff;
+      border-radius: 14px;
+      background: linear-gradient(160deg, rgb(160, 205, 222), rgb(132, 180, 200));
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+      color: #17364d;
+    }
+
+    .contador_datas_topo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .contador_datas_topo h2 {
+      margin: 0;
+      font-size: 21px;
+    }
+
+    #fechar_contador_datas {
+      flex: 0 0 30px;
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      font-weight: bold;
+    }
+
+    .contador_datas_corpo,
+    .contador_data_grupo {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .contador_data_grupo > label {
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    .contador_data_campos {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.3fr;
+      gap: 8px;
+    }
+
+    .contador_data_campos input {
+      min-width: 0;
+      box-sizing: border-box;
+      padding: 9px;
+      border: 1px solid rgba(45, 97, 135, 0.45);
+      border-radius: 6px;
+      background: #fff;
+      color: #222;
+      font: inherit;
+      font-size: 15px;
+    }
+
+    #contador_datas_instrucao {
+      margin: 4px 0 0;
+      font-size: 14px;
+    }
+
+    #contador_datas_resultado {
+      display: flex;
+      justify-content: space-around;
+      gap: 10px;
+      padding: 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.7);
+      font-size: 16px;
+      font-weight: bold;
+    }
+
+    #contador_datas_resultado p {
+      margin: 0;
+    }
+
+    #contador_datas_resultado[hidden] {
+      display: none;
     }
 
     #tela_calculadora {
@@ -3647,6 +3748,17 @@
         background: #fff;
     }
 
+    .grafico_botao_home {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 30px;
+        height: 30px;
+        padding: 0;
+        font-size: 21px;
+        line-height: 1;
+    }
+
     .grafico_botao_ocultar,
     .grafico_botao_mostrar,
     .grafico_botao_linhas {
@@ -4224,8 +4336,16 @@
         min-width: 0;
     }
 
-    .grafico_exercicio_temporario_painel h3 {
-        margin: 0 0 8px;
+    .grafico_exercicio_temporario_topo {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 8px;
+    }
+
+    .grafico_exercicio_temporario_topo h3 {
+        margin: 0;
         color: #17364d;
         font-size: 15px;
     }

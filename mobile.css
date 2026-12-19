@@ -13,7 +13,7 @@
 
       .menu {
         top: 12px;
-        left: 16.6667%;
+        left: 12.5%;
         transform: translateX(-50%);
       }
 
@@ -25,27 +25,34 @@
       }
 
       .menu > button,
-      #botao_bloco_notas {
+      #botao_bloco_notas,
+      #botao_calculadora,
+      #botao_contar_dias {
+        width: calc(25vw - 6px);
+        box-sizing: border-box;
         min-height: var(--mobile-toolbar-height);
-        padding: 6px 14px;
-        font-size: 16px;
+        padding: 6px 3px;
+        font-size: clamp(11px, 3.5vw, 14px);
       }
 
       #botao_bloco_notas {
         top: 12px;
-        left: 50%;
+        left: 37.5%;
         transform: translateX(-50%);
       }
 
       #botao_calculadora {
         position: absolute;
         top: 12px;
-        left: 335px;
+        left: 62.5%;
         right: auto;
         transform: translateX(-50%);
-        min-height: var(--mobile-toolbar-height);
-        padding: 6px 14px;
-        font-size: 16px;
+      }
+
+      #botao_contar_dias {
+        top: 12px;
+        left: 87.5%;
+        transform: translateX(-50%);
       }
 
       #calendario_scroll {
@@ -882,6 +889,56 @@
         transform: none !important;
       }
 
+      #tela_contador_datas {
+        position: fixed !important;
+        inset: 0 !important;
+        width: auto !important;
+        max-width: 100% !important;
+        height: 100vh !important;
+        height: 100dvh !important;
+        max-height: 100dvh !important;
+        margin: 0 !important;
+        padding: max(var(--mobile-gutter), env(safe-area-inset-top, 0px))
+          var(--mobile-gutter)
+          max(var(--mobile-gutter), env(safe-area-inset-bottom, 0px), var(--mobile-nav-safe)) !important;
+        box-sizing: border-box !important;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+      }
+
+      .contador_datas_janela {
+        width: 100%;
+        max-width: 420px;
+        max-height: 100%;
+        box-sizing: border-box;
+        padding: 14px;
+        overflow-y: auto;
+        border-radius: 10px;
+      }
+
+      .contador_datas_topo {
+        margin-bottom: 14px;
+      }
+
+      .contador_datas_topo h2 {
+        font-size: 19px;
+      }
+
+      .contador_data_campos {
+        gap: 6px;
+      }
+
+      .contador_data_campos input {
+        padding: 8px 6px;
+        font-size: 16px;
+      }
+
+      #contador_datas_resultado {
+        flex-direction: column;
+        gap: 6px;
+      }
+
       .calculadora_janela,
       .bloco_notas_janela {
         position: relative !important;
@@ -1364,6 +1421,12 @@
 
         .grafico_botao_descricao {
             padding: 3px 6px;
+        }
+
+        .grafico_botao_home {
+            width: 30px;
+            height: 30px;
+            padding: 0;
         }
 
         /* 16px no texto a editar: o telemóvel não faz zoom automático ao escrever */
