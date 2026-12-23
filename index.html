@@ -138,23 +138,23 @@
 
           <div class="campo_form" id="grupo_campo_pr">
             <label for="campo_ex_pr_valor">
-              Personal Record (PR):
+              One Rep Max (1RM):
             </label>
             <div class="linha_input_pr">
-              <input type="number" min="0" step="any" id="campo_ex_pr_valor" placeholder="PR value (e.g. 100, 2.5)" oninput="limpar_erro_campo('campo_ex_pr_valor')">
+              <input type="number" min="0" step="any" id="campo_ex_pr_valor" placeholder="1RM value (e.g. 100, 2.5)" oninput="limpar_erro_campo('campo_ex_pr_valor')">
               <select id="campo_ex_pr_unidade"></select>
-              <button type="button" id="btn_relate_to" class="btn_relate_to" onclick="abrir_tela_relate_to()" title="Relate PR to another exercise">Relate to</button>
+              <button type="button" id="btn_relate_to" class="btn_relate_to" onclick="abrir_tela_relate_to()" title="Relate 1RM to another exercise">Relate to</button>
             </div>
             <span id="relate_to_info" class="relate_to_info" style="display:none;"></span>
           </div>
 
           <div class="campo_form" id="grupo_campo_bw_pr">
             <label for="campo_ex_bw_pr_valor">
-              BW when you hit PR:
+              BW when you hit 1RM:
             </label>
             <div class="linha_input_pr">
-              <input type="number" min="0" step="any" id="campo_ex_bw_pr_valor" placeholder="Body weight at PR" oninput="limpar_erro_campo('campo_ex_bw_pr_valor')">
-              <select id="campo_ex_bw_pr_unidade" aria-label="Body weight unit at PR">
+              <input type="number" min="0" step="any" id="campo_ex_bw_pr_valor" placeholder="Body weight at 1RM" oninput="limpar_erro_campo('campo_ex_bw_pr_valor')">
+              <select id="campo_ex_bw_pr_unidade" aria-label="Body weight unit at 1RM">
                 <option value="Kg">Kg</option>
                 <option value="Lb">Lb</option>
               </select>
@@ -163,12 +163,12 @@
 
           <div class="campo_form" id="grupo_campo_pr_data">
             <label>
-              PR date:
+              1RM date:
             </label>
             <div class="linha_data_pr">
-              <input type="number" id="campo_ex_pr_mes" min="1" max="12" step="1" inputmode="numeric" placeholder="Month" aria-label="PR month" oninput="limpar_erro_campo('campo_ex_pr_mes'); atualizar_limite_dia_pr()">
-              <input type="number" id="campo_ex_pr_dia" min="1" max="31" step="1" inputmode="numeric" placeholder="Day" aria-label="PR day" oninput="limpar_erro_campo('campo_ex_pr_dia')">
-              <input type="number" id="campo_ex_pr_ano" min="1" step="1" inputmode="numeric" placeholder="Year" aria-label="PR year" oninput="limpar_erro_campo('campo_ex_pr_ano'); atualizar_limite_dia_pr()">
+              <input type="number" id="campo_ex_pr_mes" min="1" max="12" step="1" inputmode="numeric" placeholder="Month" aria-label="1RM month" oninput="limpar_erro_campo('campo_ex_pr_mes'); atualizar_limite_dia_pr()">
+              <input type="number" id="campo_ex_pr_dia" min="1" max="31" step="1" inputmode="numeric" placeholder="Day" aria-label="1RM day" oninput="limpar_erro_campo('campo_ex_pr_dia')">
+              <input type="number" id="campo_ex_pr_ano" min="1" step="1" inputmode="numeric" placeholder="Year" aria-label="1RM year" oninput="limpar_erro_campo('campo_ex_pr_ano'); atualizar_limite_dia_pr()">
             </div>
           </div>
 
@@ -467,15 +467,15 @@
         <span id="descricao_info_exercicio"></span>
       </div>
       <div class="campo_info_exercicio">
-        <strong>Personal Record (PR)</strong>
+        <strong>One Rep Max (1RM)</strong>
         <span id="pr_info_exercicio"></span>
       </div>
       <div class="campo_info_exercicio">
-        <strong>BW when you hit PR</strong>
+        <strong>BW when you hit 1RM</strong>
         <span id="bw_pr_info_exercicio"></span>
       </div>
       <div class="campo_info_exercicio">
-        <strong>PR date</strong>
+        <strong>1RM date</strong>
         <span id="data_pr_info_exercicio"></span>
       </div>
       <div class="campo_info_exercicio">
@@ -517,7 +517,7 @@
         </section>
         <section id="painel_grafico_pr_exercicio_temporario" class="grafico_exercicio_temporario_painel">
           <div class="grafico_exercicio_temporario_topo">
-            <h3>PR history</h3>
+            <h3>1RM history</h3>
             <button type="button" id="botao_home_grafico_pr_exercicio_temporario" class="grafico_botao_descricao grafico_botao_home" title="Go to current dates" aria-label="Go to current dates">⌂</button>
           </div>
           <div id="area_grafico_pr_exercicio_temporario" class="grafico_area"></div>
@@ -525,6 +525,10 @@
             <button type="button" id="botao_grafico_pr_exercicio_temporario_antes" class="grafico_seta">‹ Earlier</button>
             <span id="intervalo_grafico_pr_exercicio_temporario" class="grafico_intervalo"></span>
             <button type="button" id="botao_grafico_pr_exercicio_temporario_depois" class="grafico_seta">Later ›</button>
+          </div>
+          <div class="grafico_pr_temporario_acoes">
+            <button type="button" id="botao_remover_pr_temporario" class="grafico_botao_acao grafico_remover_ponto" aria-pressed="false">Remove point</button>
+            <button type="button" id="botao_modo_pr_temporario" class="grafico_botao_acao grafico_modo_pr" hidden>Absolute</button>
           </div>
         </section>
       </div>
@@ -575,7 +579,7 @@
 
   <datalist id="lista_sugestoes_exercicios"></datalist>
 
-  <!-- TELA: Relate to (relacionar PR entre exercícios) -->
+  <!-- TELA: Relate to (relacionar 1RM entre exercícios) -->
   <div id="tela_relate_to" class="relate_to_fundo" aria-hidden="true">
     <section class="relate_to_janela" role="dialog" aria-modal="true" aria-labelledby="titulo_relate_to">
       <header class="relate_to_topo">
@@ -593,12 +597,12 @@
     </section>
   </div>
 
-  <!-- TELA: Graphics (menu_graficos.js). Custom, exercise, PR and predefined feeling graphs. -->
+  <!-- TELA: Graphics (menu_graficos.js). Custom, exercise, 1RM and predefined feeling graphs. -->
   <div id="tela_graficos" aria-label="Graphics">
     <div id="botoes_adicionar_graficos">
       <button type="button" id="botao_adicionar_grafico"><span>Add</span><span>Custom Graph</span></button>
       <button type="button" id="botao_adicionar_grafico_exercicio"><span>Add</span><span>Exercise Graph</span></button>
-      <button type="button" id="botao_adicionar_grafico_pr"><span>Add</span><span>PR Graph</span></button>
+      <button type="button" id="botao_adicionar_grafico_pr"><span>Add</span><span>1RM Graph</span></button>
     </div>
     <div id="lista_graficos"></div>
   </div>

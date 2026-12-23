@@ -20,7 +20,7 @@
       /* setas do treino anterior/seguinte: na mesma posição do Menus (ver desktop.css) */
       #navegacao_treino {
         top: 12px;
-        left: 16.6667%;
+        left: 15.5%;
         transform: translateX(-50%);
       }
 

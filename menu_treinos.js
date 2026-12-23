@@ -443,7 +443,7 @@ function abrir_info_exercicio(id) {
     document.getElementById("pr_info_exercicio").textContent =
         exercicio_dicionario.pr_valor
             ? `${exercicio_dicionario.pr_valor} ${exercicio_dicionario.pr_unidade || ""}${formatar_forca_relativa_pr(exercicio_dicionario)}`.trim()
-            : "No PR defined.";
+            : "No 1RM defined.";
     document.getElementById("bw_pr_info_exercicio").textContent =
         exercicio_dicionario.bw_at_pr !== undefined && exercicio_dicionario.bw_at_pr !== ""
             ? `${exercicio_dicionario.bw_at_pr} ${exercicio_dicionario.bw_at_pr_unidade || "Kg"}`
@@ -1157,7 +1157,7 @@ function calcular_valor_percentagem(linha, valor_percentagem) {
     const rm_inserido = String(linha.querySelector(".ex_rm_valor")?.value || "").trim();
     const texto_base = rm_inserido || String(exercicio_dicionario?.pr_valor ?? "").trim();
     if (!texto_base) {
-        return { erro: "No stipulated RM or exercise PR is available." };
+        return { erro: "No stipulated RM or exercise 1RM is available." };
     }
 
     const valor_base = Number(texto_base.replace(",", "."));
@@ -1617,7 +1617,7 @@ function adicionar_exercicio(rolar = true, dados = null) {
     textarea.addEventListener("input", () => ajustar_altura_detalhes(textarea));
     atualizar_contador();
 
-    // RM is numeric; its unit is displayed from the selected exercise's dictionary PR.
+    // RM is numeric; its unit is displayed from the selected exercise's dictionary 1RM.
     const rm_valor = linha.querySelector(".ex_rm_valor");
     rm_valor.addEventListener("input", () => so_numeros(rm_valor));
     if (dados) {

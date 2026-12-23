@@ -55,7 +55,7 @@ const MAX_CARACTERES_LINK_EXERCICIO = 50;
 let CATEGORIAS_EXERCICIOS = CATEGORIAS_PADRAO.slice();
 let MUSCULOS_EXERCICIOS = MUSCULOS_PADRAO.slice();
 
-// Unidades de medida para PR
+// Unidades de medida para 1RM
 const UNIDADES_PR = [
     "Kg",
     "%",
@@ -221,32 +221,8 @@ window.dicionario_exercicios = lista_exercicios_global;
 function normalizar_exercicio(ex) {
     if (!ex) return ex;
     if (ex.pr_unidade) ex.pr_unidade = normalizar_unidade_medida(ex.pr_unidade);
-    const historico_pr = Array.isArray(ex.historico_pr)
-        ? ex.historico_pr
-            .filter(registo => registo && valor_pr_numerico(registo.valor) !== null && dia_pr_valido(registo.dia))
-            .map(registo => ({
-                valor: valor_pr_numerico(registo.valor),
-                unidade: normalizar_unidade_medida(String(registo.unidade || "")),
-                dia: registo.dia
-            }))
-        : [];
-    const pr_atual = valor_pr_numerico(ex.pr_valor);
-    if (historico_pr.length === 0 && pr_atual !== null) {
-        historico_pr.push({
-            valor: pr_atual,
-            unidade: normalizar_unidade_medida(String(ex.pr_unidade || "")),
-            dia: data_pr_legada(ex)
-        });
-    } else if (pr_atual !== null) {
-        const ultimo = historico_pr[historico_pr.length - 1];
-        if (!mesmo_pr(ultimo?.valor, ultimo?.unidade, ex.pr_valor, ex.pr_unidade)) {
-            historico_pr.push({
-                valor: pr_atual,
-                unidade: normalizar_unidade_medida(String(ex.pr_unidade || "")),
-                dia: dia_pr_local()
-            });
-        }
-    }
+    const historico_pr = normalizar_historico_pr(ex.historico_pr);
+    registar_pr_datado(historico_pr, ex);
     ex.historico_pr = historico_pr;
     // Garante que categorias é um array
     if (!Array.isArray(ex.categorias)) {
@@ -282,19 +258,62 @@ function dia_pr_valido(dia) {
     return Number.isFinite(data.getTime()) && data.toISOString().slice(0, 10) === dia;
 }
 
-function dia_pr_local(data = new Date()) {
-    const ano = data.getFullYear();
-    const mes = String(data.getMonth() + 1).padStart(2, "0");
-    const dia = String(data.getDate()).padStart(2, "0");
-    return `${ano}-${mes}-${dia}`;
+function data_pr_do_exercicio(exercicio) {
+    const mes = Number(exercicio?.pr_month);
+    const dia = Number(exercicio?.pr_day);
+    const ano = Number(exercicio?.pr_year);
+    if (ano > 9999 || !data_pr_valida(mes, dia, ano)) return null;
+    const data = `${String(ano).padStart(4, "0")}-${String(mes).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
+    return dia_pr_valido(data) ? data : null;
 }
 
-function data_pr_legada(exercicio) {
-    for (const campo of [exercicio.atualizadoEm, exercicio.criadoEm]) {
-        const dia = typeof campo === "string" ? campo.slice(0, 10) : "";
-        if (dia_pr_valido(dia)) return dia;
+function normalizar_historico_pr(historico) {
+    if (!Array.isArray(historico)) return [];
+    return historico.filter(registo =>
+        registo && valor_pr_numerico(registo.valor) !== null && dia_pr_valido(registo.dia)
+    ).map(registo => ({
+        valor: valor_pr_numerico(registo.valor),
+        unidade: normalizar_unidade_medida(String(registo.unidade || "")),
+        dia: registo.dia,
+        ...(registo.data_pr_confirmada === true ? {
+            data_pr_confirmada: true,
+            bw_at_pr: registo.bw_at_pr ?? "",
+            bw_at_pr_unidade: registo.bw_at_pr_unidade || ""
+        } : {})
+    }));
+}
+
+// Só as datas indicadas no dicionário são datas de 1RM confirmadas.
+function registar_pr_datado(historico, exercicio) {
+    const dia = data_pr_do_exercicio(exercicio);
+    const valor = valor_pr_numerico(exercicio?.pr_valor);
+    if (!dia || valor === null) return;
+    const registo = {
+        valor,
+        unidade: normalizar_unidade_medida(String(exercicio.pr_unidade || "")),
+        dia,
+        data_pr_confirmada: true,
+        bw_at_pr: exercicio.bw_at_pr ?? "",
+        bw_at_pr_unidade: exercicio.bw_at_pr_unidade || ""
+    };
+    let indice = historico.findIndex(item => item.data_pr_confirmada && item.dia === dia);
+    if (indice < 0) {
+        for (let i = historico.length - 1; i >= 0; i--) {
+            const item = historico[i];
+            if (!item.data_pr_confirmada && mesmo_pr(item.valor, item.unidade, valor, registo.unidade)) {
+                indice = i;
+                break;
+            }
+        }
     }
-    return dia_pr_local();
+    if (indice < 0) {
+        historico.push(registo);
+    } else {
+        historico[indice] = registo;
+        for (let i = historico.length - 1; i > indice; i--) {
+            if (historico[i].data_pr_confirmada && historico[i].dia === dia) historico.splice(i, 1);
+        }
+    }
 }
 
 function mesmo_pr(valor_a, unidade_a, valor_b, unidade_b) {
@@ -306,37 +325,10 @@ function mesmo_pr(valor_a, unidade_a, valor_b, unidade_b) {
             normalizar_unidade_medida(String(unidade_b || ""));
 }
 
-function historico_pr_apos_alteracao(exercicio, valor_anterior, unidade_anterior, valor_novo, unidade_nova) {
-    const historico = Array.isArray(exercicio.historico_pr)
-        ? exercicio.historico_pr.filter(registo =>
-            registo && valor_pr_numerico(registo.valor) !== null && dia_pr_valido(registo.dia)
-        ).map(registo => ({
-            valor: valor_pr_numerico(registo.valor),
-            unidade: normalizar_unidade_medida(String(registo.unidade || "")),
-            dia: registo.dia
-        }))
-        : [];
-    if (mesmo_pr(valor_anterior, unidade_anterior, valor_novo, unidade_nova)) return historico;
-
-    const valor_antigo_numero = valor_pr_numerico(valor_anterior);
-    const ultimo = historico[historico.length - 1];
-    if (valor_antigo_numero !== null &&
-        !mesmo_pr(ultimo?.valor, ultimo?.unidade, valor_anterior, unidade_anterior)) {
-        historico.push({
-            valor: valor_antigo_numero,
-            unidade: normalizar_unidade_medida(String(unidade_anterior || "")),
-            dia: data_pr_legada(exercicio)
-        });
-    }
-
-    const valor_novo_numero = valor_pr_numerico(valor_novo);
-    if (valor_novo_numero !== null) {
-        historico.push({
-            valor: valor_novo_numero,
-            unidade: normalizar_unidade_medida(String(unidade_nova || "")),
-            dia: dia_pr_local()
-        });
-    }
+function historico_pr_apos_alteracao(exercicio, dados_novos) {
+    const historico = normalizar_historico_pr(exercicio.historico_pr);
+    registar_pr_datado(historico, exercicio);
+    registar_pr_datado(historico, dados_novos);
     return historico;
 }
 
@@ -370,7 +362,7 @@ function data_pr_valida(mes, dia, ano) {
 
 function formatar_data_pr(ex) {
     if (!data_pr_valida(Number(ex.pr_month), Number(ex.pr_day), Number(ex.pr_year))) {
-        return "No PR date recorded.";
+        return "No 1RM date recorded.";
     }
     return `${ex.pr_day}-${ex.pr_month}-${ex.pr_year}`;
 }
@@ -627,7 +619,7 @@ function carregar_exercicios_storage() {
                     try {
                         localStorage.setItem(CHAVE_STORAGE_EXERCICIOS, JSON.stringify(exercicios));
                     } catch (erro) {
-                        console.error("Could not migrate PR history in the exercise dictionary:", erro);
+                        console.error("Could not migrate 1RM history in the exercise dictionary:", erro);
                     }
                 }
                 return exercicios;
@@ -648,9 +640,11 @@ function salvar_exercicios_storage() {
         localStorage.setItem(CHAVE_STORAGE_EXERCICIOS, JSON.stringify(lista_exercicios_global));
         window.dicionario_exercicios = lista_exercicios_global;
         atualizar_datalist_exercicios();
+        return true;
     } catch (e) {
         console.error("Erro ao guardar dicionário no localStorage:", e);
         alert("Erro ao guardar dados no navegador.");
+        return false;
     }
 }
 
@@ -1033,7 +1027,7 @@ function atualizar_datalist_exercicios() {
         option.value = ex.nome;
         const muscTxt = (ex.musculos || [ex.musculo || ""]).join(", ");
         const catTxt = (ex.categorias || [ex.categoria || ""]).join(", ");
-        option.label = `${muscTxt} | ${catTxt}${ex.pr_valor ? ' | PR: ' + ex.pr_valor + ' ' + ex.pr_unidade : ''}`;
+        option.label = `${muscTxt} | ${catTxt}${ex.pr_valor ? ' | 1RM: ' + ex.pr_valor + ' ' + ex.pr_unidade : ''}`;
         datalist.appendChild(option);
     });
 }
@@ -1484,12 +1478,12 @@ function guardar_exercicio_dicionario() {
 
     if (pr_valor && (!Number.isFinite(Number(pr_valor)) || Number(pr_valor) < 0)) {
         marcar_erro_campo("campo_ex_pr_valor");
-        erros.push("Personal Record (PR) (must be a non-negative number)");
+        erros.push("One Rep Max (1RM) (must be a non-negative number)");
     }
 
     if (bw_at_pr && (!Number.isFinite(Number(bw_at_pr)) || Number(bw_at_pr) < 0)) {
         marcar_erro_campo("campo_ex_bw_pr_valor");
-        erros.push("BW when you hit PR (must be a non-negative number)");
+        erros.push("BW when you hit 1RM (must be a non-negative number)");
     }
 
     const data_pr_preenchida = [inputPrMes, inputPrDia, inputPrAno]
@@ -1505,7 +1499,7 @@ function guardar_exercicio_dicionario() {
         if (!Number.isInteger(pr_year) || pr_year < 1) {
             marcar_erro_campo("campo_ex_pr_ano");
         }
-        erros.push("PR date (valid month, day and year)");
+        erros.push("1RM date (valid month, day and year)");
     }
 
     if (categorias.length === 0) {
@@ -1535,6 +1529,7 @@ function guardar_exercicio_dicionario() {
         return;
     }
 
+    const exercicios_atualizados = [];
     if (id_exercicio_em_edicao !== null) {
         // Modo Edição
         const index = lista_exercicios_global.findIndex(e => e.id === id_exercicio_em_edicao);
@@ -1555,10 +1550,8 @@ function guardar_exercicio_dicionario() {
                 pr_unidade,
                 historico_pr: historico_pr_apos_alteracao(
                     lista_exercicios_global[index],
-                    lista_exercicios_global[index].pr_valor,
-                    lista_exercicios_global[index].pr_unidade,
-                    pr_valor,
-                    pr_unidade
+                    { ...lista_exercicios_global[index], pr_valor, pr_unidade,
+                        bw_at_pr, bw_at_pr_unidade, pr_month, pr_day, pr_year }
                 ),
                 bw_at_pr,
                 bw_at_pr_unidade,
@@ -1577,9 +1570,10 @@ function guardar_exercicio_dicionario() {
             }
 
             lista_exercicios_global[index] = dados_atualizados;
+            exercicios_atualizados.push(dados_atualizados);
 
-            // Propagar PR para exercícios dependentes
-            propagar_pr_para_dependentes(id_exercicio_em_edicao);
+            // Propagar 1RM para exercícios dependentes
+            exercicios_atualizados.push(...propagar_pr_para_dependentes(id_exercicio_em_edicao));
         }
         id_exercicio_em_edicao = null;
     } else {
@@ -1599,7 +1593,9 @@ function guardar_exercicio_dicionario() {
             musculo: musculos.join(", "),
             pr_valor,
             pr_unidade,
-            historico_pr: historico_pr_apos_alteracao({}, "", "", pr_valor, pr_unidade),
+            historico_pr: historico_pr_apos_alteracao({}, {
+                pr_valor, pr_unidade, bw_at_pr, bw_at_pr_unidade, pr_month, pr_day, pr_year
+            }),
             bw_at_pr,
             bw_at_pr_unidade,
             pr_month,
@@ -1617,7 +1613,9 @@ function guardar_exercicio_dicionario() {
         lista_exercicios_global.unshift(novoExercicio);
     }
 
-    salvar_exercicios_storage();
+    if (salvar_exercicios_storage()) {
+        exercicios_atualizados.forEach(ex => window.repor_ponto_pr_exercicio?.(ex));
+    }
     limpar_formulario_exercicio();
     alternar_form_exercicio(false);
     filtrar_exercicios_dicionario();
@@ -1915,12 +1913,12 @@ function renderizar_lista_exercicios(exercicios) {
             ? `${ex.bw_at_pr} ${ex.bw_at_pr_unidade || "Kg"}`
             : "None";
 
-        // Info de relação de PR
+        // Info de relação de 1RM
         let relateToHtml = "";
         if (ex.relate_to_id != null) {
             const fonte = lista_exercicios_global.find(e => e.id === ex.relate_to_id);
             if (fonte) {
-                relateToHtml = `<span class="badge_relate_to" title="PR linked to ${escapeHtml(fonte.nome)}">🔗 ${escapeHtml(fonte.nome)}</span>`;
+                relateToHtml = `<span class="badge_relate_to" title="1RM linked to ${escapeHtml(fonte.nome)}">🔗 ${escapeHtml(fonte.nome)}</span>`;
             }
         }
 
@@ -1957,10 +1955,10 @@ function renderizar_lista_exercicios(exercicios) {
                     <div class="card_ex_tags">
                         ${badgesCatHtml}
                         ${badgesMuscHtml}
-                        <span class="badge_pr" title="Personal Record">🏆 PR: ${escapeHtml(prFormatado)}</span>
+                        <span class="badge_pr" title="One Rep Max">🏆 1RM: ${escapeHtml(prFormatado)}</span>
                         ${relateToHtml}
-                        <span class="badge_pr_detalhe">BW at PR: ${escapeHtml(bwPrFormatado)}</span>
-                        <span class="badge_pr_detalhe">PR date: ${escapeHtml(formatar_data_pr(ex))}</span>
+                        <span class="badge_pr_detalhe">BW at 1RM: ${escapeHtml(bwPrFormatado)}</span>
+                        <span class="badge_pr_detalhe">1RM date: ${escapeHtml(formatar_data_pr(ex))}</span>
                     </div>
                 </div>
                 <div class="card_ex_acoes">
@@ -2015,7 +2013,7 @@ function escapeHtml(texto) {
 }
 
 /* ==========================================================================
-   RELATE TO - Relações de dependência de PR entre exercícios
+   RELATE TO - Relações de dependência de 1RM entre exercícios
    ========================================================================== */
 
 /**
@@ -2032,10 +2030,7 @@ function sincronizar_exercicios_relacionados(lista) {
                 if (ex.pr_valor !== fonte.pr_valor || ex.pr_unidade !== fonte.pr_unidade) {
                     ex.historico_pr = historico_pr_apos_alteracao(
                         ex,
-                        ex.pr_valor,
-                        ex.pr_unidade,
-                        fonte.pr_valor,
-                        fonte.pr_unidade
+                        { ...ex, pr_valor: fonte.pr_valor, pr_unidade: fonte.pr_unidade }
                     );
                     ex.pr_valor = fonte.pr_valor;
                     ex.pr_unidade = fonte.pr_unidade;
@@ -2053,22 +2048,23 @@ function sincronizar_exercicios_relacionados(lista) {
 }
 
 /**
- * Propaga o PR do exercício-fonte para todos os exercícios dependentes.
+ * Propaga o 1RM do exercício-fonte para todos os exercícios dependentes.
  * Chamada sempre que um exercício é guardado (para atualizar os que dependem dele).
  */
 function propagar_pr_para_dependentes(id_fonte) {
     const fonte = lista_exercicios_global.find(e => e.id === id_fonte);
-    if (!fonte) return;
+    if (!fonte) return [];
 
     let houve_mudanca = false;
+    const atualizados = [];
     lista_exercicios_global.forEach(ex => {
         if (ex.relate_to_id === id_fonte) {
+            if (!mesmo_pr(ex.pr_valor, ex.pr_unidade, fonte.pr_valor, fonte.pr_unidade)) {
+                atualizados.push(ex);
+            }
             ex.historico_pr = historico_pr_apos_alteracao(
                 ex,
-                ex.pr_valor,
-                ex.pr_unidade,
-                fonte.pr_valor,
-                fonte.pr_unidade
+                { ...ex, pr_valor: fonte.pr_valor, pr_unidade: fonte.pr_unidade }
             );
             ex.pr_valor = fonte.pr_valor;
             ex.pr_unidade = fonte.pr_unidade;
@@ -2078,10 +2074,11 @@ function propagar_pr_para_dependentes(id_fonte) {
     if (houve_mudanca) {
         salvar_exercicios_storage();
     }
+    return atualizados;
 }
 
 /**
- * Abre a tela de "Relate to" para escolher o exercício-fonte de PR.
+ * Abre a tela de "Relate to" para escolher o exercício-fonte de 1RM.
  */
 function abrir_tela_relate_to() {
     const tela = document.getElementById("tela_relate_to");
@@ -2157,19 +2154,19 @@ function filtrar_lista_relate_to() {
             const alerta = document.createElement("span");
             alerta.className = "relate_to_alerta";
             alerta.textContent = " (!)";
-            alerta.title = "This exercise does't have a defined PR!";
+            alerta.title = "This exercise does't have a defined 1RM!";
             nomeSpan.appendChild(alerta);
         }
 
         const prSpan = document.createElement("span");
         prSpan.className = "relate_to_pr";
-        prSpan.textContent = temPr ? `PR: ${ex.pr_valor} ${ex.pr_unidade || ""}` : "PR: None";
+        prSpan.textContent = temPr ? `1RM: ${ex.pr_valor} ${ex.pr_unidade || ""}` : "1RM: None";
 
         item.append(nomeSpan, prSpan);
 
         item.addEventListener("click", () => {
             if (!temPr) {
-                alert("This exercise does't have a defined PR!");
+                alert("This exercise does't have a defined 1RM!");
                 return;
             }
             selecionar_relate_to(ex.id);
@@ -2181,20 +2178,20 @@ function filtrar_lista_relate_to() {
 
 /**
  * Ao selecionar um exercício na tela "Relate to",
- * copia o PR para os campos do formulário e fecha a tela.
+ * copia o 1RM para os campos do formulário e fecha a tela.
  */
 function selecionar_relate_to(id_fonte) {
     const fonte = lista_exercicios_global.find(e => e.id === id_fonte);
     if (!fonte) return;
 
-    // Coloca o PR do exercício-fonte nos campos do formulário
+    // Coloca o 1RM do exercício-fonte nos campos do formulário
     const inputPrValor = document.getElementById("campo_ex_pr_valor");
     const inputPrUnidade = document.getElementById("campo_ex_pr_unidade");
 
     if (inputPrValor) inputPrValor.value = fonte.pr_valor || "";
     if (inputPrUnidade) inputPrUnidade.value = fonte.pr_unidade || UNIDADES_PR[0];
 
-    // Desabilitar campos de PR (pois agora são controlados pela relação)
+    // Desabilitar campos de 1RM (pois agora são controlados pela relação)
     if (inputPrValor) inputPrValor.readOnly = true;
     if (inputPrUnidade) inputPrUnidade.disabled = true;
 
@@ -2214,19 +2211,19 @@ function atualizar_info_relate_to(nome_fonte, id_fonte) {
     const info = document.getElementById("relate_to_info");
     if (!info) return;
     info.style.display = "inline-flex";
-    info.innerHTML = `<span>🔗 Related to: <strong>${escapeHtml(nome_fonte)}</strong></span><button type="button" class="btn_unlink_pr" onclick="remover_relacao_pr()" title="Unlink PR">✕ Unlink</button>`;
+    info.innerHTML = `<span>🔗 Related to: <strong>${escapeHtml(nome_fonte)}</strong></span><button type="button" class="btn_unlink_pr" onclick="remover_relacao_pr()" title="Unlink 1RM">✕ Unlink</button>`;
     info.dataset.relateToId = String(id_fonte);
 }
 
 /**
- * Remove a relação de PR do exercício em edição.
+ * Remove a relação de 1RM do exercício em edição.
  */
 function remover_relacao_pr() {
     const inputPrValor = document.getElementById("campo_ex_pr_valor");
     const inputPrUnidade = document.getElementById("campo_ex_pr_unidade");
     const info = document.getElementById("relate_to_info");
 
-    // Reabilitar campos de PR
+    // Reabilitar campos de 1RM
     if (inputPrValor) {
         inputPrValor.readOnly = false;
         delete inputPrValor.dataset.relateToId;

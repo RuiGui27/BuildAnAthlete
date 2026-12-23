@@ -1,7 +1,7 @@
 /* ==========================================================================
    MENU_GRAFICOS.JS - Ecrã "Graphics" (Menus > Graphics)
    - "Add Custom Graph" cria um gráfico independente; "Add Exercise Graph" liga-o aos treinos.
-   - "Add PR Graph" acompanha as alterações guardadas no histórico de PR do dicionário.
+   - "Add 1RM Graph" usa as datas de 1RM indicadas no dicionário de exercícios.
    - Custom graphs têm até cinco itens; exercise graphs rastreiam até cinco exercícios da mesma métrica.
      As linhas ligam apenas pontos da série ativa.
    - Todos os pontos mostram também a progressão desde o ponto anterior da mesma série.
@@ -18,6 +18,8 @@
 (function () {
     const CHAVE_GRAFICOS = "graficos";
     const CHAVE_ORDEM_GRAFICOS = "ordem_graficos";
+    const CHAVE_INICIOS_LINHA_GRAFICOS = "inicios_linha_graficos";
+    const CHAVE_PR_TEMPORARIO_EXCLUIDO = "pontos_pr_temporarios_excluidos";
     const CHAVE_SERIES_COM_LINHAS = "series_com_linhas_graficos";
     const CHAVE_TREINOS = "treinos";
     const CHAVE_SENTIMENTO_OCULTO = "grafico_sentimento_oculto";
@@ -37,6 +39,8 @@
         document.getElementById("painel_grafico_exercicio_temporario");
     const painel_grafico_pr_exercicio_temporario =
         document.getElementById("painel_grafico_pr_exercicio_temporario");
+    const botao_modo_pr_temporario = document.getElementById("botao_modo_pr_temporario");
+    const botao_remover_pr_temporario = document.getElementById("botao_remover_pr_temporario");
     const titulo_grafico_exercicio_temporario =
         document.getElementById("titulo_grafico_exercicio_temporario");
     const botao_fechar_grafico_exercicio_temporario =
@@ -167,6 +171,7 @@
     const botao_confirmar_remover_item = document.getElementById("botao_confirmar_remover_item_grafico");
     const tela_input_valor = document.getElementById("tela_input_valor_grafico");
     const formulario_input_valor = document.getElementById("form_input_valor_grafico");
+    const titulo_input_valor = document.getElementById("titulo_input_valor_grafico");
     const seletor_tipo_valor = document.getElementById("seletor_tipo_valor_grafico");
     const campos_valor_unico = document.getElementById("campos_valor_unico_grafico");
     const campos_sets_reps = document.getElementById("campos_sets_reps_grafico");
@@ -250,6 +255,8 @@
         if (!estados_cartoes.has(id)) {
             estados_cartoes.set(id, {
                 removendo_ponto: false,
+                editando_ponto: false,
+                pr_relativo: false,
                 pontos: [],
                 ponto_em_destaque: null
             });
@@ -288,7 +295,9 @@
     /* ---------- datas: x = dias de calendário desde 1970-01-01 (UTC) ---------- */
 
     function dia_de_calendario(ano, mes, dia) {
-        return Math.round(Date.UTC(ano, mes - 1, dia) / DIA_MS);
+        const data = new Date(0);
+        data.setUTCFullYear(ano, mes - 1, dia);
+        return Math.round(data.getTime() / DIA_MS);
     }
 
     function dia_de_hoje() {
@@ -549,12 +558,35 @@
 
     function exercicio_tem_dados_pr(exercicio) {
         const pr_atual = ler_numero_treino(exercicio?.pr_valor);
-        return (pr_atual !== null && pr_atual >= 0) ||
-            (Array.isArray(exercicio?.historico_pr) &&
-                exercicio.historico_pr.some(registo => {
-                    const valor = ler_numero_treino(registo?.valor);
-                    return valor !== null && valor >= 0;
-                }));
+        return pr_atual !== null && pr_atual >= 0 && data_pr_do_exercicio(exercicio) !== null;
+    }
+
+    function exercicio_permite_pr_relativo(exercicio) {
+        const bw = ler_numero_treino(exercicio?.bw_at_pr);
+        return exercicio_tem_dados_pr(exercicio) && bw !== null && bw > 0 &&
+            ["kg", "lb", "w"].includes(String(exercicio.pr_unidade || "").trim().toLowerCase()) &&
+            ["kg", "lb"].includes(String(exercicio.bw_at_pr_unidade || "Kg").trim().toLowerCase());
+    }
+
+    function configurar_botao_modo_pr(botao, grafico) {
+        if (!botao) return;
+        const estado = estado_cartao(grafico.id);
+        const exercicio = exercicios_do_dicionario()
+            .find(item => String(item.id) === String(grafico.exercicio_id));
+        botao.hidden = !exercicio_permite_pr_relativo(exercicio);
+        if (botao.hidden) estado.pr_relativo = false;
+        botao.textContent = estado.pr_relativo ? "Relative" : "Absolute";
+        botao.setAttribute("aria-label", `1RM display: ${botao.textContent}. Switch to ${estado.pr_relativo ? "Absolute" : "Relative"}`);
+        botao.setAttribute("aria-pressed", String(estado.pr_relativo));
+    }
+
+    function alternar_modo_pr(grafico, atualizar) {
+        const exercicio = exercicios_do_dicionario()
+            .find(item => String(item.id) === String(grafico.exercicio_id));
+        if (!exercicio_permite_pr_relativo(exercicio)) return;
+        const estado = estado_cartao(grafico.id);
+        estado.pr_relativo = !estado.pr_relativo;
+        atualizar();
     }
 
     /* ---------- gráfico ---------- */
@@ -588,7 +620,7 @@
         if (eh_grafico_sentimento(grafico)) return TITULO_GRAFICO_SENTIMENTO;
         if (eh_grafico_pr(grafico)) {
             const exercicio = exercicio_do_grafico(grafico);
-            return `PR graph: ${exercicio?.nome || grafico.nome}`;
+            return `1RM graph: ${exercicio?.nome || grafico.nome}`;
         }
         return grafico.nome;
     }
@@ -604,11 +636,12 @@
         const partes = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(chave);
         if (!partes) return null;
         const [ano, mes, dia] = partes.slice(1).map(Number);
-        const data = new Date(Date.UTC(ano, mes - 1, dia));
+        const numero_dia = dia_de_calendario(ano, mes, dia);
+        const data = new Date(numero_dia * DIA_MS);
         if (data.getUTCFullYear() !== ano || data.getUTCMonth() + 1 !== mes || data.getUTCDate() !== dia) {
             return null;
         }
-        return dia_de_calendario(ano, mes, dia);
+        return numero_dia;
     }
 
     function fator_unidade(unidade) {
@@ -801,71 +834,67 @@
             pontos,
             unidade,
             aviso: unidades_incompativeis
-                ? "Some workout entries were omitted because their RM/PR units are incompatible."
+                ? "Some workout entries were omitted because their RM/1RM units are incompatible."
                 : ""
         };
     }
 
-    function dia_historico_pr(exercicio) {
-        for (const campo of [exercicio.atualizadoEm, exercicio.criadoEm]) {
-            const chave = typeof campo === "string" ? campo.slice(0, 10) : "";
-            const dia_calendario = dia_da_chave_treino(chave);
-            if (dia_calendario !== null) return dia_calendario;
-        }
-        return dia_de_hoje();
-    }
-
-    function dados_grafico_pr(grafico) {
+    function dados_grafico_pr(grafico, relativo = false) {
         const exercicio = exercicios_do_dicionario()
             .find(item => String(item.id) === String(grafico.exercicio_id));
         if (!exercicio) {
             return {
                 pontos: [],
                 unidade: grafico.unidade_eixo_y || "",
-                aviso: "The exercise for this PR graph is no longer in the dictionary."
+                aviso: "The exercise for this 1RM graph is no longer in the dictionary."
             };
         }
-
-        const historico = Array.isArray(exercicio.historico_pr) ? exercicio.historico_pr : [];
-        const entradas = historico
-            .map((registo, indice) => ({
-                indice,
-                valor: ler_numero_treino(registo?.valor),
-                unidade: String(registo?.unidade || "").trim(),
-                dia: dia_da_chave_treino(String(registo?.dia || ""))
-            }))
-            .filter(registo => registo.valor !== null && registo.valor >= 0 && registo.dia !== null)
-            .sort((a, b) => a.dia - b.dia || a.indice - b.indice);
-
-        const valor_atual = ler_numero_treino(exercicio.pr_valor);
-        const unidade_atual = String(exercicio.pr_unidade || "").trim();
-        const ultimo_registo = entradas[entradas.length - 1];
-        const mesmo_registo_atual = ultimo_registo &&
-            ultimo_registo.valor === valor_atual &&
-            ultimo_registo.unidade.toLowerCase() === unidade_atual.toLowerCase();
-        if (valor_atual !== null && valor_atual >= 0 && !mesmo_registo_atual) {
-            entradas.push({
-                indice: historico.length,
-                valor: valor_atual,
-                unidade: unidade_atual,
-                dia: historico.length === 0 ? dia_historico_pr(exercicio) : dia_de_hoje()
-            });
+        if (!exercicio_tem_dados_pr(exercicio)) {
+            return { pontos: [], unidade: "", aviso: "Enter a 1RM and 1RM date in the exercise dictionary." };
         }
 
-        const unidade = valor_atual !== null && unidade_atual
-            ? unidade_atual
-            : entradas[entradas.length - 1]?.unidade || grafico.unidade_eixo_y || "";
+        relativo = relativo && exercicio_permite_pr_relativo(exercicio);
+        const unidade_atual = String(exercicio.pr_unidade || "").trim();
+        const unidade = relativo ? "x BW" : unidade_atual;
+        const excluidos = new Set(grafico.pontos_excluidos || []);
+        const entradas = (Array.isArray(exercicio.historico_pr) ? exercicio.historico_pr : [])
+            .filter(registo => registo?.data_pr_confirmada === true);
+        // O valor atual usa sempre os campos guardados no dicionário.
+        entradas.push({
+            valor: exercicio.pr_valor,
+            unidade: unidade_atual,
+            dia: data_pr_do_exercicio(exercicio),
+            bw_at_pr: exercicio.bw_at_pr,
+            bw_at_pr_unidade: exercicio.bw_at_pr_unidade
+        });
         const por_dia = new Map();
         let unidades_incompativeis = false;
-        entradas.forEach(registo => {
-            const valor = converter_unidade(registo.valor, registo.unidade, unidade);
+        const entradas_por_data = new Map(entradas.map(registo => [registo.dia, registo]));
+        entradas_por_data.forEach(registo => {
+            const dia = dia_da_chave_treino(String(registo.dia || ""));
+            const original = ler_numero_treino(registo.valor);
+            if (dia === null || original === null || original < 0) return;
+            let valor = converter_unidade(original, registo.unidade, unidade_atual);
             if (valor === null) {
                 unidades_incompativeis = true;
                 return;
             }
-            por_dia.set(registo.dia, {
-                id: `pr-${exercicio.id}-${registo.dia}-${registo.indice}`,
-                dia: registo.dia,
+            if (relativo) {
+                const bw = ler_numero_treino(registo.bw_at_pr);
+                const unidade_bw = String(registo.bw_at_pr_unidade || "Kg").trim();
+                if (bw === null || bw <= 0) return;
+                const base = ["kg", "lb"].includes(unidade_atual.toLowerCase())
+                    ? converter_unidade(bw, unidade_bw, unidade_atual)
+                    : bw;
+                if (base === null || base <= 0) return;
+                valor /= base;
+            }
+            if (!Number.isFinite(valor)) return;
+            const id = `pr-${exercicio.id}-${dia}`;
+            if (excluidos.has(id)) return;
+            por_dia.set(dia, {
+                id,
+                dia,
                 y: Number(valor.toPrecision(15)),
                 item_id: String(exercicio.id),
                 indice_item: 0,
@@ -878,9 +907,80 @@
             pontos: [...por_dia.values()].sort((a, b) => a.dia - b.dia),
             unidade,
             aviso: unidades_incompativeis
-                ? "Some PR history entries were omitted because their units are incompatible."
+                ? "Some 1RM history entries were omitted because their units are incompatible."
                 : ""
         };
+    }
+
+    function ler_pontos_pr_temporarios_excluidos() {
+        const dados = JSON.parse(localStorage.getItem(CHAVE_PR_TEMPORARIO_EXCLUIDO) || "{}");
+        if (!dados || typeof dados !== "object" || Array.isArray(dados)) {
+            throw new TypeError("Saved temporary 1RM exclusions must be an object.");
+        }
+        return dados;
+    }
+
+    function pontos_pr_temporarios_excluidos(exercicio_id) {
+        try {
+            const pontos = ler_pontos_pr_temporarios_excluidos()[String(exercicio_id)];
+            return Array.isArray(pontos) ? pontos.map(String) : [];
+        } catch (erro) {
+            console.error("Could not read the temporary 1RM exclusions:", erro);
+            return [];
+        }
+    }
+
+    function guardar_pontos_pr_temporarios_excluidos(exercicio_id, pontos) {
+        try {
+            const dados = ler_pontos_pr_temporarios_excluidos();
+            localStorage.setItem(CHAVE_PR_TEMPORARIO_EXCLUIDO, JSON.stringify({
+                ...dados, [String(exercicio_id)]: pontos
+            }));
+            return true;
+        } catch (erro) {
+            console.error("Could not save the temporary 1RM exclusions:", erro);
+            alert("Could not save data in the browser.");
+            return false;
+        }
+    }
+
+    function repor_ponto_pr_exercicio(exercicio) {
+        const data = data_pr_do_exercicio(exercicio);
+        const valor = ler_numero_treino(exercicio?.pr_valor);
+        const dia = data ? dia_da_chave_treino(data) : null;
+        if (dia === null || valor === null || valor < 0) return;
+
+        const id_ponto = `pr-${exercicio.id}-${dia}`;
+        const graficos = ler_graficos();
+        let alterou = false;
+        graficos.forEach(grafico => {
+            if (!eh_grafico_pr(grafico) || String(grafico.exercicio_id) !== String(exercicio.id)) return;
+            const inicio = janelas.get(grafico.id);
+            if (inicio === undefined || dia < inicio || dia >= inicio + dias_visiveis()) {
+                janelas.set(grafico.id, dia - dias_visiveis() + 1);
+            }
+            const restantes = grafico.pontos_excluidos.filter(id => id !== id_ponto);
+            if (restantes.length !== grafico.pontos_excluidos.length) {
+                grafico.pontos_excluidos = restantes;
+                alterou = true;
+            }
+        });
+        if (alterou) guardar_graficos(graficos);
+
+        const temporarios = pontos_pr_temporarios_excluidos(exercicio.id);
+        const restantes = temporarios.filter(id => id !== id_ponto);
+        if (restantes.length !== temporarios.length) {
+            guardar_pontos_pr_temporarios_excluidos(exercicio.id, restantes);
+        }
+        const aberto = grafico_exercicio_temporario_aberto;
+        if (aberto && String(aberto.grafico_pr.exercicio_id) === String(exercicio.id)) {
+            aberto.grafico_pr.pontos_excluidos = restantes;
+            if (dia < aberto.inicio_pr || dia >= aberto.inicio_pr + dias_visiveis()) {
+                aberto.inicio_pr = dia - dias_visiveis() + 1;
+            }
+            renderizar_grafico_exercicio_temporario();
+        }
+        if (tela_graficos.style.display === "block") renderizar_graficos();
     }
 
     function dados_grafico_sentimento() {
@@ -975,7 +1075,12 @@
     }
 
     function rotulo_valor_ponto(grafico, ponto, dados_grafico) {
-        const valor = `${formatar_valor_exato(ponto.y)}${ponto.unidade ? ` ${ponto.unidade}` : ""}`;
+        const valor_y = ponto.y.toLocaleString("en-US", {
+            minimumFractionDigits: 3,
+            maximumFractionDigits: 3,
+            useGrouping: false
+        });
+        const valor = `${valor_y}${ponto.unidade ? ` ${ponto.unidade}` : ""}`;
         const anteriores = pontos_ordenados(grafico, true, dados_grafico)
             .filter(outro => String(outro.item_id) === String(ponto.item_id) && outro.dia < ponto.dia);
         const anterior = anteriores[anteriores.length - 1];
@@ -1005,6 +1110,7 @@
         const posicao_x = dia => (dia - inicio + 0.5) * largura_dia;
         const todos_os_pontos = pontos_ordenados(grafico, false, dados_grafico);
         const pontos_visiveis = todos_os_pontos.filter(ponto => ponto.visivel);
+        const maior_y = pontos_visiveis.reduce((maior, ponto) => Math.max(maior, ponto.y), -Infinity);
         const rotulos_linha = [];
         const rotulos_valores = [];
         const linhas = document.createElementNS(NS_SVG, "svg");
@@ -1020,7 +1126,7 @@
             eh_grafico_sentimento(grafico)
                 ? "Feeling"
                 : eh_grafico_pr(grafico)
-                    ? "PR"
+                    ? dados_grafico?.unidade || "1RM"
                     : eh_grafico_exercicio(grafico)
                         ? "Volume"
                 : grafico.nome_eixo_y || NOME_EIXO_Y_PADRAO
@@ -1107,10 +1213,11 @@
             const pontos_no_intervalo = pontos_visiveis.filter(p => p.dia >= inicio && p.dia <= fim);
             pontos_no_intervalo.forEach(p => {
                 const ponto = el(interativo ? "button" : "span", "ponto_grafico");
+                ponto.classList.toggle("ponto_maximo", p.y === maior_y);
                 if (interativo) ponto.type = "button";
                 ponto.style.left = posicao_x(p.dia) + "%";
                 ponto.style.bottom = posicao_y(p.y) + "%";
-                ponto.style.setProperty("--ponto-cor", cor_ponto(grafico, p.indice_item));
+                ponto.style.setProperty("--ponto-cor", p.y === maior_y ? "#159447" : cor_ponto(grafico, p.indice_item));
                 if (interativo) ponto.dataset.itemId = p.item_id || "";
                 const rotulo_valor = rotulo_valor_ponto(grafico, p, dados_grafico);
                 ponto.title = `${p.nome_item}, ${formatar_dia_completo(p.dia)}: ${rotulo_valor}`;
@@ -1289,8 +1396,11 @@
     function atualizar_cartao(cartao) {
         const grafico = ler_grafico(cartao.dataset.id);
         if (!grafico) return;
+        if (eh_grafico_pr(grafico)) {
+            configurar_botao_modo_pr(cartao.querySelector(".grafico_modo_pr"), grafico);
+        }
         const dados_grafico = eh_grafico_pr(grafico)
-            ? dados_grafico_pr(grafico)
+            ? dados_grafico_pr(grafico, estado_cartao(grafico.id).pr_relativo)
             : eh_grafico_sentimento(grafico) ? dados_grafico_sentimento()
             : eh_grafico_exercicio(grafico) ? dados_grafico_exercicio(grafico) : null;
         const pontos = pontos_ordenados(grafico, false, dados_grafico);
@@ -1342,6 +1452,16 @@
     function renderizar_grafico_exercicio_temporario() {
         const estado = grafico_exercicio_temporario_aberto;
         if (!estado) return;
+        const exercicio = exercicios_do_dicionario()
+            .find(item => String(item.id) === String(estado.grafico_pr.exercicio_id));
+        painel_grafico_pr_exercicio_temporario.hidden = !exercicio_tem_dados_pr(exercicio);
+        configurar_botao_modo_pr(botao_modo_pr_temporario, estado.grafico_pr);
+        const estado_pr = estado_cartao(estado.grafico_pr.id);
+        estado.dados_pr = dados_grafico_pr(estado.grafico_pr, estado_pr.pr_relativo);
+        const ids_visiveis = new Set(estado.dados_pr.pontos.map(ponto => ponto.id));
+        estado_pr.pontos = estado_pr.pontos.filter(id => ids_visiveis.has(id));
+        if (!ids_visiveis.has(estado_pr.ponto_em_destaque)) estado_pr.ponto_em_destaque = null;
+        atualizar_botoes_pontos(painel_grafico_pr_exercicio_temporario, estado.grafico_pr);
         titulo_grafico_exercicio_temporario.textContent = estado.grafico.nome;
         const pontos = pontos_ordenados(estado.grafico, false, estado.dados);
         const pontos_pr = pontos_ordenados(estado.grafico_pr, false, estado.dados_pr);
@@ -1375,9 +1495,7 @@
             estado.dados_pr,
             true,
             ponto => {
-                const estado_ponto = estado_cartao(estado.grafico_pr.id);
-                estado_ponto.ponto_em_destaque =
-                    estado_ponto.ponto_em_destaque === ponto.id ? null : ponto.id;
+                selecionar_ponto_cartao(estado_pr, ponto);
                 renderizar_grafico_exercicio_temporario();
             },
             (direcao, dias = 1) => {
@@ -1430,7 +1548,8 @@
         const grafico_pr = {
             ...grafico,
             id: `${grafico.id}-pr`,
-            tipo_grafico: "pr"
+            tipo_grafico: "pr",
+            pontos_excluidos: pontos_pr_temporarios_excluidos(exercicio.id)
         };
         const dados_pr = dados_grafico_pr(grafico_pr);
         const pontos_pr = pontos_ordenados(grafico_pr, false, dados_pr);
@@ -1452,6 +1571,25 @@
         tela_grafico_exercicio_temporario.style.display = "flex";
         renderizar_grafico_exercicio_temporario();
         botao_fechar_grafico_exercicio_temporario.focus();
+    }
+
+    function clicar_remover_pr_temporario() {
+        const estado = grafico_exercicio_temporario_aberto;
+        if (!estado) return;
+        const grafico = estado.grafico_pr;
+        const estado_pr = estado_cartao(grafico.id);
+        if (estado_pr.removendo_ponto && estado_pr.pontos.length > 0) {
+            const excluidos = [...new Set([...grafico.pontos_excluidos, ...estado_pr.pontos])];
+            if (!guardar_pontos_pr_temporarios_excluidos(grafico.exercicio_id, excluidos)) return;
+            grafico.pontos_excluidos = excluidos;
+            estado_pr.removendo_ponto = false;
+            estado_pr.pontos = [];
+            estado_pr.ponto_em_destaque = null;
+        } else {
+            estado_pr.removendo_ponto = !estado_pr.removendo_ponto;
+            estado_pr.pontos = [];
+        }
+        renderizar_grafico_exercicio_temporario();
     }
 
     function mover_janela_grafico_exercicio_temporario(direcao) {
@@ -1687,35 +1825,62 @@
     function atualizar_botoes_pontos(cartao, grafico) {
         const estado = estado_cartao(grafico.id);
         const botao = cartao.querySelector(".grafico_remover_ponto");
-        if (!botao) return;
-        const confirmar = estado.removendo_ponto && estado.pontos.length > 0;
-        botao.textContent = confirmar ? "Confirm" : "Remove point";
-        botao.classList.toggle("ativo", estado.removendo_ponto && !confirmar);
-        botao.classList.toggle("confirmar", confirmar);
-        botao.setAttribute("aria-pressed", String(estado.removendo_ponto));
+        if (botao) {
+            const confirmar = estado.removendo_ponto && estado.pontos.length > 0;
+            botao.textContent = confirmar ? "Confirm" : "Remove point";
+            botao.classList.toggle("ativo", estado.removendo_ponto && !confirmar);
+            botao.classList.toggle("confirmar", confirmar);
+            botao.setAttribute("aria-pressed", String(estado.removendo_ponto));
+        }
+        const botao_editar = cartao.querySelector(".grafico_editar_ponto");
+        if (botao_editar) {
+            botao_editar.classList.toggle("ativo", estado.editando_ponto);
+            botao_editar.setAttribute("aria-pressed", String(estado.editando_ponto));
+        }
     }
 
     function clicar_ponto(cartao, ponto) {
+        const grafico = ler_grafico(cartao.dataset.id);
+        if (!grafico) return;
         const estado = estado_cartao(cartao.dataset.id);
+        if (estado.editando_ponto && grafico.exercicio_personalizado) {
+            abrir_input_valor(grafico.id, ponto.item_id, ponto.id);
+            return;
+        }
+        selecionar_ponto_cartao(estado, ponto);
+        atualizar_cartao(cartao);
+    }
+
+    function selecionar_ponto_cartao(estado, ponto) {
         estado.ponto_em_destaque = estado.ponto_em_destaque === ponto.id ? null : ponto.id;
         if (estado.removendo_ponto) {
             estado.pontos = estado.pontos.includes(ponto.id)
                 ? estado.pontos.filter(id => id !== ponto.id)
                 : [...estado.pontos, ponto.id];
         }
-        atualizar_cartao(cartao);
     }
 
     // Remove point: entra/sai do modo de seleção; Confirm remove todos os pontos selecionados.
     function clicar_remover_ponto(cartao) {
         const grafico = ler_grafico(cartao.dataset.id);
-        if (!grafico || eh_grafico_pr(grafico)) return;
+        if (!grafico) return;
         const estado = estado_cartao(cartao.dataset.id);
         if (estado.removendo_ponto && estado.pontos.length > 0) {
             confirmar_remover_ponto(cartao);
             return;
         }
         estado.removendo_ponto = !estado.removendo_ponto;
+        estado.editando_ponto = false;
+        estado.pontos = [];
+        atualizar_cartao(cartao);
+    }
+
+    function clicar_editar_ponto(cartao) {
+        const grafico = ler_grafico(cartao.dataset.id);
+        if (!grafico?.exercicio_personalizado) return;
+        const estado = estado_cartao(grafico.id);
+        estado.editando_ponto = !estado.editando_ponto;
+        estado.removendo_ponto = false;
         estado.pontos = [];
         atualizar_cartao(cartao);
     }
@@ -1724,9 +1889,11 @@
         const estado = estado_cartao(cartao.dataset.id);
         const lista = ler_graficos();
         const grafico = lista.find(item => item.id === cartao.dataset.id);
-        if (!grafico || eh_grafico_pr(grafico) || estado.pontos.length === 0) return;
+        if (!grafico || estado.pontos.length === 0) return;
         const pontos_selecionados = new Set(estado.pontos);
-        if (eh_grafico_exercicio(grafico)) {
+        if (eh_grafico_pr(grafico)) {
+            grafico.pontos_excluidos = [...new Set([...grafico.pontos_excluidos, ...pontos_selecionados])];
+        } else if (eh_grafico_exercicio(grafico)) {
             const pontos_removidos = pontos_ordenados(grafico)
                 .filter(ponto => pontos_selecionados.has(ponto.id));
             if (grafico.exercicios_mesclados) {
@@ -1778,20 +1945,37 @@
         campos_valor_unico.disabled = usar_sets_reps;
     }
 
-    function abrir_input_valor(grafico_id, item_id) {
+    function abrir_input_valor(grafico_id, item_id, ponto_id = null) {
         const grafico = ler_grafico(grafico_id);
         if (!grafico || !grafico.itens.some(item => item.id === item_id)) return;
-        entrada_valor_aberta = { grafico_id, item_id };
-        formulario_input_valor.reset();
         const item = grafico.itens.find(registo => registo.id === item_id);
+        const ponto = ponto_id ? item.pontos.find(registo => registo.id === ponto_id) : null;
+        if (ponto_id && (!grafico.exercicio_personalizado || !ponto)) return;
+        entrada_valor_aberta = { grafico_id, item_id, ponto_id };
+        formulario_input_valor.reset();
+        titulo_input_valor.textContent = ponto ? "Edit Point" : "Input Value";
         subtitulo_input_valor.textContent = item.nome;
         secao_detalhes_ponto.hidden = grafico.exercicio_personalizado !== true;
-        seletor_tipo_valor.value = item.modo_valor;
+        seletor_tipo_valor.value = ponto?.modo_valor || item.modo_valor;
         botao_remover_ponto_por_data.hidden = eh_grafico_exercicio(grafico);
         const hoje = new Date();
         campo_dia.value = String(hoje.getDate());
         campo_mes.value = String(hoje.getMonth() + 1);
         campo_ano.value = String(hoje.getFullYear());
+        if (ponto) {
+            const data = new Date(ponto.dia * DIA_MS);
+            campo_dia.value = String(data.getUTCDate());
+            campo_mes.value = String(data.getUTCMonth() + 1);
+            campo_ano.value = String(data.getUTCFullYear());
+            campo_detalhes_ponto.value = ponto.detalhes || "";
+            if (seletor_tipo_valor.value === "sets_reps_intensity") {
+                campo_sets.value = String(ponto.sets ?? "");
+                campo_reps.value = String(ponto.reps ?? "");
+                campo_intensidade.value = String(ponto.intensidade ?? "");
+            } else {
+                campo_valor.value = String(ponto.y);
+            }
+        }
         erro_input_valor.textContent = "";
         erro_input_valor.style.display = "none";
         aviso_limite_detalhes_ponto.hidden = true;
@@ -1809,6 +1993,7 @@
         erro_input_valor.style.display = "none";
         aviso_limite_detalhes_ponto.hidden = true;
         subtitulo_input_valor.textContent = "";
+        titulo_input_valor.textContent = "Input Value";
     }
 
     function mostrar_erro_input_valor(texto) {
@@ -1963,10 +2148,21 @@
             return;
         }
 
-        const ids_substituidos = new Set(item.pontos.filter(ponto => ponto.dia === dia).map(ponto => ponto.id));
-        item.pontos = item.pontos.filter(ponto => ponto.dia !== dia);
+        const ponto_original = entrada_valor_aberta.ponto_id
+            ? item.pontos.find(ponto => ponto.id === entrada_valor_aberta.ponto_id)
+            : null;
+        if (entrada_valor_aberta.ponto_id && !ponto_original) {
+            mostrar_erro_input_valor("This point no longer exists.");
+            return;
+        }
+        const ids_substituidos = new Set(item.pontos
+            .filter(ponto => ponto.dia === dia || ponto.id === ponto_original?.id)
+            .map(ponto => ponto.id));
+        item.pontos = item.pontos.filter(ponto =>
+            ponto.id !== ponto_original?.id && ponto.dia !== dia
+        );
         item.pontos.push({
-            id: gerar_id(),
+            id: ponto_original?.id || gerar_id(),
             dia,
             y,
             modo_valor,
@@ -1978,6 +2174,13 @@
 
         const estado = estado_cartao(grafico.id);
         estado.pontos = estado.pontos.filter(id => !ids_substituidos.has(id));
+        if (estado.ponto_em_destaque && ids_substituidos.has(estado.ponto_em_destaque)) {
+            estado.ponto_em_destaque = null;
+        }
+        if (entrada_valor_aberta.ponto_id) {
+            estado.editando_ponto = false;
+            estado.ponto_em_destaque = null;
+        }
         const inicio = inicio_da_janela(grafico);
         const quantidade_dias = dias_visiveis();
         if (dia < inicio || dia >= inicio + quantidade_dias) {
@@ -2042,6 +2245,27 @@
         }
     }
 
+    function ler_inicios_linha_graficos() {
+        try {
+            const dados = JSON.parse(localStorage.getItem(CHAVE_INICIOS_LINHA_GRAFICOS) || "[]");
+            return new Set(Array.isArray(dados) ? dados : []);
+        } catch (erro) {
+            console.error("Could not read graph row positions:", erro);
+            return new Set();
+        }
+    }
+
+    function guardar_inicios_linha_graficos(inicios) {
+        try {
+            localStorage.setItem(CHAVE_INICIOS_LINHA_GRAFICOS, JSON.stringify([...inicios]));
+            return true;
+        } catch (erro) {
+            console.error("Could not save graph row positions:", erro);
+            alert("Could not save data in the browser.");
+            return false;
+        }
+    }
+
     function grafico_oculto(grafico) {
         return eh_grafico_sentimento(grafico)
             ? localStorage.getItem(CHAVE_SENTIMENTO_OCULTO) === "true"
@@ -2062,8 +2286,10 @@
         if (ocultos.length > 0) lista_graficos.appendChild(criar_lista_graficos_ocultos(ocultos));
 
         const visiveis = ordenados.filter(grafico => !grafico_oculto(grafico));
+        const inicios = ler_inicios_linha_graficos();
+        const posicoes = posicoes_graficos(visiveis.map(grafico => grafico.id), inicios, colunas_graficos());
         visiveis.forEach((grafico, indice) => {
-            const item = criar_item_grafico(grafico, indice, visiveis.length);
+            const item = criar_item_grafico(grafico, indice, posicoes, inicios.has(grafico.id));
             lista_graficos.appendChild(item);
         });
         requestAnimationFrame(() => {
@@ -2116,6 +2342,13 @@
     }
 
     function alterar_visibilidade_grafico(grafico, oculto) {
+        if (!oculto) {
+            const ordem = ler_ordem_graficos(ler_graficos()).filter(id => id !== grafico.id);
+            const inicios = ler_inicios_linha_graficos();
+            inicios.add(grafico.id);
+            if (!guardar_inicios_linha_graficos(inicios)) return;
+            if (!guardar_ordem_graficos([...ordem, grafico.id])) return;
+        }
         if (eh_grafico_sentimento(grafico)) {
             try {
                 localStorage.setItem(CHAVE_SENTIMENTO_OCULTO, String(oculto));
@@ -2138,21 +2371,35 @@
         return window.matchMedia("(min-width: 900px)").matches ? 2 : 1;
     }
 
-    function indice_grafico_vizinho(indice, direcao, total, colunas) {
-        let destino;
-        if (direcao === "up") destino = indice - colunas;
-        else if (direcao === "down") destino = indice + colunas;
-        else if (direcao === "left" && indice % colunas > 0) destino = indice - 1;
-        else if (direcao === "right" && indice % colunas < colunas - 1) destino = indice + 1;
-        else return null;
-        return destino >= 0 && destino < total ? destino : null;
+    function posicoes_graficos(ids, inicios, colunas) {
+        let lugar = 0;
+        return ids.map(id => {
+            if (inicios.has(id) && lugar % colunas !== 0) lugar += colunas - lugar % colunas;
+            const posicao = { linha: Math.floor(lugar / colunas), coluna: lugar % colunas };
+            lugar++;
+            return posicao;
+        });
     }
 
-    function criar_item_grafico(grafico, indice, total) {
+    function indice_grafico_vizinho(indice, direcao, posicoes) {
+        const atual = posicoes[indice];
+        if (!atual) return null;
+        const deslocamentos = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] };
+        const deslocamento = deslocamentos[direcao];
+        if (!deslocamento) return null;
+        const destino = posicoes.findIndex(posicao =>
+            posicao.linha === atual.linha + deslocamento[0] &&
+            posicao.coluna === atual.coluna + deslocamento[1]
+        );
+        return destino < 0 ? null : destino;
+    }
+
+    function criar_item_grafico(grafico, indice, posicoes, iniciar_linha) {
         const item = el("div", "grafico_item");
         if (eh_grafico_sentimento(grafico)) item.classList.add("grafico_item_predefinido");
         item.dataset.ordem = String(indice);
         item.style.order = String(indice);
+        if (iniciar_linha) item.style.gridColumnStart = "1";
         const controlos = el("div", "grafico_controlos_mover");
         controlos.setAttribute("role", "group");
         controlos.setAttribute("aria-label", `Move graphic ${nome_exibicao_grafico(grafico)}`);
@@ -2168,7 +2415,7 @@
             botao.dataset.direcao = direcao;
             botao.title = rotulo;
             botao.setAttribute("aria-label", rotulo);
-            botao.disabled = indice_grafico_vizinho(indice, direcao, total, colunas_graficos()) === null;
+            botao.disabled = indice_grafico_vizinho(indice, direcao, posicoes) === null;
             botao.addEventListener("click", () => mover_grafico(grafico.id, direcao));
             controlos.appendChild(botao);
         });
@@ -2187,8 +2434,19 @@
             .filter(grafico => grafico && !grafico_oculto(grafico));
         const posicao = visiveis.findIndex(grafico => grafico.id === id);
         if (posicao < 0) return;
-        const destino = indice_grafico_vizinho(posicao, direcao, visiveis.length, colunas_graficos());
+        const inicios = ler_inicios_linha_graficos();
+        const posicoes = posicoes_graficos(visiveis.map(grafico => grafico.id), inicios, colunas_graficos());
+        const destino = indice_grafico_vizinho(posicao, direcao, posicoes);
         if (destino === null) return;
+
+        const id_destino = visiveis[destino].id;
+        if (inicios.has(id) !== inicios.has(id_destino)) {
+            const iniciar_origem = inicios.has(id);
+            inicios.delete(id);
+            inicios.delete(id_destino);
+            inicios.add(iniciar_origem ? id_destino : id);
+            if (!guardar_inicios_linha_graficos(inicios)) return;
+        }
 
         const indice_origem_ordem = ordem.indexOf(id);
         const indice_destino_ordem = ordem.indexOf(visiveis[destino].id);
@@ -2207,6 +2465,7 @@
             if (item) {
                 item.dataset.ordem = String(ordem_visivel);
                 item.style.order = String(ordem_visivel);
+                item.style.gridColumnStart = inicios.has(grafico.id) ? "1" : "";
             }
         });
         atualizar_controlos_mover_graficos();
@@ -2216,13 +2475,14 @@
         const itens = [...lista_graficos.querySelectorAll(".grafico_item")]
             .sort((a, b) => Number(a.dataset.ordem) - Number(b.dataset.ordem));
         const colunas = colunas_graficos();
+        const ids = itens.map(item => item.querySelector(".cartao_grafico").dataset.id);
+        const posicoes = posicoes_graficos(ids, ler_inicios_linha_graficos(), colunas);
         itens.forEach((item, indice) => {
             item.querySelectorAll(".grafico_mover").forEach(botao => {
                 botao.disabled = indice_grafico_vizinho(
                     indice,
                     botao.dataset.direcao,
-                    itens.length,
-                    colunas
+                    posicoes
                 ) === null;
             });
         });
@@ -2359,13 +2619,30 @@
 
         const botao_remover_ponto = el("button", "grafico_botao_acao grafico_remover_ponto", "Remove point");
         botao_remover_ponto.type = "button";
-        botao_remover_ponto.hidden = eh_grafico_pr(grafico);
         botao_remover_ponto.setAttribute("aria-pressed", "false");
         botao_remover_ponto.addEventListener("click", () => clicar_remover_ponto(cartao));
 
         const acoes = el("div", "grafico_acoes");
         acoes.append(botao_remover_grafico, botao_remover_ponto);
+        if (grafico.exercicio_personalizado) {
+            const botao_editar_ponto = el(
+                "button",
+                "grafico_botao_acao grafico_editar_ponto",
+                "Edit Point"
+            );
+            botao_editar_ponto.type = "button";
+            botao_editar_ponto.setAttribute("aria-pressed", "false");
+            botao_editar_ponto.addEventListener("click", () => clicar_editar_ponto(cartao));
+            acoes.appendChild(botao_editar_ponto);
+        }
         formulario.append(acoes);
+        if (eh_grafico_pr(grafico)) {
+            const botao_modo = el("button", "grafico_botao_acao grafico_modo_pr");
+            botao_modo.type = "button";
+            configurar_botao_modo_pr(botao_modo, grafico);
+            botao_modo.addEventListener("click", () => alternar_modo_pr(grafico, () => atualizar_cartao(cartao)));
+            formulario.appendChild(botao_modo);
+        }
         return formulario;
     }
 
@@ -2622,7 +2899,7 @@
         const grafico_pr = tipo_criacao_grafico === "pr";
         titulo_criar.textContent = personalizado
             ? "Create custom graph"
-            : grafico_pr ? "Create PR graph" : "Create exercise graph";
+            : grafico_pr ? "Create 1RM graph" : "Create exercise graph";
         tela_criar.classList.toggle("modo_custom", personalizado);
         tela_criar.classList.toggle("modo_pr", grafico_pr);
         campo_nome_custom_container.hidden = !personalizado;
@@ -2650,7 +2927,7 @@
         const texto_padrao = exercicios_disponiveis.length > 0
             ? "Or choose from all exercises"
             : tipo_criacao_grafico === "pr"
-                ? "No exercises with a PR in the dictionary yet"
+                ? "No exercises with a 1RM in the dictionary yet"
                 : "No exercises in the dictionary yet";
         lista_exercicios.appendChild(new Option(texto_padrao, ""));
         exercicios_disponiveis.forEach((ex, indice) => {
@@ -2721,9 +2998,9 @@
         const nome = personalizado
             ? campo_nome_custom.value.trim()
             : grafico_pr ? String(ex?.nome || "").trim() : campo_nome_exercicio.value.trim();
-        if (!personalizado && !ex) {
+        if (!personalizado && (!ex || (grafico_pr && !exercicio_tem_dados_pr(ex)))) {
             mostrar_erro(grafico_pr
-                ? "Choose an exercise with a PR from the dictionary."
+                ? "Choose an exercise with a 1RM from the dictionary."
                 : "Choose an exercise to track from the dictionary.");
             campo_pesquisa.focus();
             return;
@@ -2810,6 +3087,8 @@
         const id = grafico_a_remover;
         const lista = ler_graficos().filter(item => item.id !== id);
         if (!guardar_graficos(lista)) return;
+        const inicios = ler_inicios_linha_graficos();
+        if (inicios.delete(id)) guardar_inicios_linha_graficos(inicios);
         janelas.delete(id);
         estados_cartoes.delete(id);
         remover_serie_com_linhas(id);
@@ -2833,6 +3112,11 @@
     botao_remover_ponto_por_data.addEventListener("click", abrir_confirmacao_remover_ponto_por_data);
     botao_cancelar_remover_ponto_por_data.addEventListener("click", fechar_confirmacao_remover_ponto_por_data);
     botao_confirmar_remover_ponto_por_data.addEventListener("click", confirmar_remover_ponto_por_data);
+    botao_modo_pr_temporario.addEventListener("click", () => {
+        const estado = grafico_exercicio_temporario_aberto;
+        if (estado) alternar_modo_pr(estado.grafico_pr, renderizar_grafico_exercicio_temporario);
+    });
+    botao_remover_pr_temporario.addEventListener("click", clicar_remover_pr_temporario);
     botao_fechar_grafico_exercicio_temporario.addEventListener(
         "click",
         fechar_grafico_exercicio_temporario
@@ -3141,6 +3425,7 @@
     window.exercicio_compativel_para_grafico = exercicio =>
         Boolean(exercicio && tabela_compativel_para_grafico(exercicio.tabela));
     window.abrir_grafico_exercicio_temporario = abrir_grafico_exercicio_temporario;
+    window.repor_ponto_pr_exercicio = repor_ponto_pr_exercicio;
 
     // Menus > Workout schedule / Dictionary of exercises sai do ecrã Graphics
     document.querySelectorAll(".opcoes a").forEach(link => {

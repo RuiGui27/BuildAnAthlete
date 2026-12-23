@@ -746,7 +746,7 @@
       display: none;
       position: absolute;
       top: 35px;   /* mesma posição do Menus */
-      left: 37px;
+      left: 31px;
       z-index: 1500;
       gap: 4px;
     }
@@ -4528,9 +4528,19 @@
         transform: translate(-50%, 50%);
     }
 
+    .ponto_grafico.ponto_maximo {
+        width: 15px;
+        height: 15px;
+        background: var(--ponto-cor, #159447);
+    }
+
     .ponto_grafico.selecionado {
         background: #c0392b;
         box-shadow: 0 0 0 3px rgba(192, 57, 43, 0.35);
+    }
+
+    .ponto_grafico.ponto_maximo.selecionado {
+        background: #159447;
     }
 
     .grafico_marcas_x {
@@ -4748,6 +4758,7 @@
     .grafico_formulario {
         display: flex;
         align-items: center;
+        flex-wrap: wrap;
         justify-content: flex-start;
         gap: 8px;
         padding-top: 10px;
@@ -4777,6 +4788,22 @@
         background-color: #24506f;
     }
 
+    .grafico_modo_pr {
+        display: block;
+        margin: 0 0 0 auto;
+    }
+
+    .grafico_pr_temporario_acoes {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 10px;
+    }
+
+    .grafico_modo_pr[hidden] {
+        display: none;
+    }
+
     .grafico_botao_linhas:not(.grafico_botao_linhas_sentimento):hover {
         background: #0c7772;
     }
@@ -4799,6 +4826,14 @@
     }
 
     .grafico_remover_ponto.confirmar:hover {
+        background-color: #187333;
+    }
+
+    .grafico_editar_ponto.ativo {
+        background-color: #1e8e3e;
+    }
+
+    .grafico_editar_ponto.ativo:hover {
         background-color: #187333;
     }
 
