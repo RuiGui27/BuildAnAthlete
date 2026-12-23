@@ -1933,6 +1933,17 @@
         atualizar_cartao(cartao);
     }
 
+    function ir_ao_dia_1rm(cartao, grafico) {
+        const dados = dados_grafico_pr(grafico, estado_cartao(grafico.id).pr_relativo);
+        const maximo = dados.pontos.reduce((melhor, ponto) =>
+            !melhor || ponto.y > melhor.y || (ponto.y === melhor.y && ponto.dia > melhor.dia)
+                ? ponto : melhor, null);
+        if (!maximo) return;
+        const dia = maximo.dia;
+        janelas.set(grafico.id, dia - dias_visiveis() + 1);
+        atualizar_cartao(cartao);
+    }
+
     function mover_janela(cartao, direcao) {
         mover_janela_dias(cartao, direcao * dias_visiveis());
     }
@@ -2530,6 +2541,13 @@
 
         const titulo = el("h3", "cartao_grafico_titulo", nome);
         titulo.title = nome;
+        if (eh_grafico_pr(grafico)) {
+            const botao_1rm = el("button", "grafico_titulo_1rm", "1RM");
+            botao_1rm.type = "button";
+            botao_1rm.setAttribute("aria-label", "Go to highest 1RM point");
+            botao_1rm.addEventListener("click", () => ir_ao_dia_1rm(cartao, grafico));
+            titulo.replaceChildren(botao_1rm, document.createTextNode(nome.slice(3)));
+        }
 
         topo.appendChild(titulo);
         const botao_home = el("button", "grafico_botao_descricao grafico_botao_home", "⌂");

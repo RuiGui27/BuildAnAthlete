@@ -141,7 +141,7 @@
               One Rep Max (1RM):
             </label>
             <div class="linha_input_pr">
-              <input type="number" min="0" step="any" id="campo_ex_pr_valor" placeholder="1RM value (e.g. 100, 2.5)" oninput="limpar_erro_campo('campo_ex_pr_valor')">
+              <input type="number" min="0" step="any" id="campo_ex_pr_valor" placeholder="1RM value" oninput="limpar_erro_campo('campo_ex_pr_valor')">
               <select id="campo_ex_pr_unidade"></select>
               <button type="button" id="btn_relate_to" class="btn_relate_to" onclick="abrir_tela_relate_to()" title="Relate 1RM to another exercise">Relate to</button>
             </div>
@@ -204,7 +204,7 @@
 
           <div class="campo_form campo_link_grupo">
             <label for="campo_ex_link">Video / Reference Link:</label>
-            <input type="url" id="campo_ex_link" maxlength="50" placeholder="e.g. https://www.youtube.com/watch?v=...">
+            <input type="url" id="campo_ex_link" maxlength="50">
           </div>
         </div>
 

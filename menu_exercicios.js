@@ -1270,6 +1270,8 @@ function alternar_form_exercicio(forcar = null) {
     }
 
     if (abrir) {
+        const ano = document.getElementById("campo_ex_pr_ano");
+        if (id_exercicio_em_edicao === null && ano && !ano.value) ano.value = String(new Date().getFullYear());
         const inputNome = document.getElementById("campo_ex_nome");
         if (inputNome) inputNome.focus();
     } else {
@@ -1486,7 +1488,7 @@ function guardar_exercicio_dicionario() {
         erros.push("BW when you hit 1RM (must be a non-negative number)");
     }
 
-    const data_pr_preenchida = [inputPrMes, inputPrDia, inputPrAno]
+    const data_pr_preenchida = [inputPrMes, inputPrDia]
         .some(campo => campo && campo.value.trim() !== "");
     if (data_pr_preenchida && !data_pr_valida(pr_month, pr_day, pr_year)) {
         if (!Number.isInteger(pr_month) || pr_month < 1 || pr_month > 12) {
@@ -1739,7 +1741,7 @@ function limpar_formulario_exercicio() {
     if (inputBwUnidade) inputBwUnidade.value = "Kg";
     if (inputPrMes) inputPrMes.value = "";
     if (inputPrDia) inputPrDia.value = "";
-    if (inputPrAno) inputPrAno.value = "";
+    if (inputPrAno) inputPrAno.value = String(new Date().getFullYear());
     atualizar_limite_dia_pr();
     if (inputDescricao) inputDescricao.value = "";
     if (inputLink) inputLink.value = "";

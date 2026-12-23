@@ -3728,6 +3728,16 @@
         white-space: nowrap;
     }
 
+    .grafico_titulo_1rm {
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+        text-decoration: underline;
+    }
+
     .grafico_botao_info {
         flex-shrink: 0;
     }
