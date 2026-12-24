@@ -42,11 +42,6 @@
     font-size: 15px;
   }
 
-  .calculadora_metodo h4 {
-    font-size: 13px;
-    margin: 0 0 6px;
-  }
-
   .calculadora_campos {
     grid-template-columns: minmax(0, 1fr);
   }

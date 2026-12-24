@@ -2183,9 +2183,6 @@
         const detalhes = campo_detalhes_ponto.value.trim();
         const dia = obter_dia_input_valor();
         if (dia === null) return;
-        const ano = Number(campo_ano.value);
-        const mes = Number(campo_mes.value);
-        const dia_mes = Number(campo_dia.value);
 
         let y;
         let valores = {};
@@ -2589,7 +2586,7 @@
         const topo = el("div", "cartao_grafico_topo");
 
         if (eh_grafico_exercicio(grafico)) {
-            const botao_info = el("button", "ex_numero grafico_botao_info", "Tr");
+            const botao_info = el("button", "grafico_botao_descricao grafico_botao_info", "Tracking");
             botao_info.type = "button";
             botao_info.setAttribute("aria-label", "Tracking exercises");
             botao_info.title = "Manage tracking exercises";
