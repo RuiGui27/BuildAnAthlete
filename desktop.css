@@ -3713,13 +3713,26 @@
 
     .cartao_grafico_topo {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        gap: 8px;
+        gap: 10px 8px;
+        padding-bottom: 8px;
         min-width: 0;
     }
 
+    .cartao_grafico_topo > button,
+    .grafico_exercicio_temporario_topo > button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+        height: 30px;
+        vertical-align: middle;
+    }
+
     .cartao_grafico_titulo {
-        flex: 1 1 auto;
+        flex: 0 0 100%;
+        order: -1;
         min-width: 0;
         margin: 0;
         font-size: 17px;
@@ -3850,6 +3863,7 @@
 
     /* janelas +Info, Remove graph e outras confirmações: mesma caixa */
     #tela_descricao_grafico,
+    #tela_data_grafico,
     #tela_remover_grafico,
     #tela_item_grafico,
     #tela_remover_item_grafico,
@@ -4348,13 +4362,15 @@
 
     .grafico_exercicio_temporario_topo {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        justify-content: space-between;
+        justify-content: flex-start;
         gap: 8px;
-        margin-bottom: 8px;
+        margin-bottom: 16px;
     }
 
     .grafico_exercicio_temporario_topo h3 {
+        flex: 0 0 100%;
         margin: 0;
         color: #17364d;
         font-size: 15px;
@@ -4362,7 +4378,7 @@
 
     #area_grafico_exercicio_temporario,
     #area_grafico_pr_exercicio_temporario {
-        height: clamp(220px, 55vh, 440px) !important;
+        height: clamp(260px, 60vh, 480px) !important;
         padding: 0;
     }
 
@@ -4387,7 +4403,7 @@
         display: grid;
         grid-template-columns: 22px 46px minmax(0, 1fr);
         grid-template-rows: minmax(0, 1fr) 20px 22px;
-        height: 300px;
+        height: 340px;
         min-width: 0;
         box-sizing: border-box;
     }
@@ -4912,6 +4928,58 @@
         display: none !important;
     }
 
+    #campo_criterio_1rm_container {
+        margin-top: 16px;
+    }
+
+    #tela_data_grafico {
+        z-index: 5000;
+    }
+
+    #titulo_data_grafico {
+        margin: 0 38px 8px 0;
+        font-size: 19px;
+    }
+
+    #fechar_data_grafico {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        width: 30px;
+        height: 30px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: #f4f7f9;
+        color: #17364d;
+        font-size: 16px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    #form_data_grafico {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    #form_data_grafico input {
+        box-sizing: border-box;
+        padding: 8px;
+    }
+
+    #form_data_grafico button {
+        align-self: flex-end;
+        padding: 8px 22px;
+        cursor: pointer;
+    }
+
+    #erro_data_grafico {
+        margin: 0;
+        color: #a00000;
+        font-weight: bold;
+    }
+
     #tela_tracking_exercicios_grafico [hidden],
     #tela_adicionar_exercicio_rastreado_grafico [hidden] {
         display: none !important;
@@ -5135,6 +5203,10 @@
 
     #botao_guardar_grafico:hover {
         background-color: #24506f;
+    }
+
+    #tela_criar_grafico.modo_pr #botao_guardar_grafico {
+        margin-top: 20px;
     }
 
     #campo_descricao_grafico {

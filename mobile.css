@@ -1176,7 +1176,7 @@
         }
 
         .grafico_area {
-            height: 240px;
+            height: 280px;
             grid-template-columns: 20px 40px minmax(0, 1fr);
             grid-template-rows: minmax(0, 1fr) 18px 22px;
         }
@@ -1351,7 +1351,7 @@
 
         #area_grafico_exercicio_temporario,
         #area_grafico_pr_exercicio_temporario {
-            height: clamp(200px, 48dvh, 360px) !important;
+            height: clamp(240px, 53dvh, 400px) !important;
             grid-template-columns: 18px 34px minmax(0, 1fr);
         }
 

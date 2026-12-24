@@ -88,6 +88,8 @@
         document.getElementById("campo_limite_y_custom_grafico");
     const campo_nome_exercicio_container = document.getElementById("campo_nome_exercicio_container");
     const campo_exercicio_container = document.getElementById("campo_exercicio_container");
+    const campo_criterio_1rm_container = document.getElementById("campo_criterio_1rm_container");
+    const campo_criterio_1rm = document.getElementById("campo_criterio_1rm");
     const campo_pesquisa = document.getElementById("campo_pesquisa_grafico");
     const caixa_sugestoes = document.getElementById("sugestoes_pesquisa_grafico");
     const lista_exercicios = document.getElementById("lista_exercicios_grafico");
@@ -110,6 +112,14 @@
     const botao_confirmar_adicionar_exercicio_rastreado = document.getElementById("botao_confirmar_adicionar_exercicio_rastreado_grafico");
 
     const tela_descricao = document.getElementById("tela_descricao_grafico");
+    const tela_data = document.getElementById("tela_data_grafico");
+    const form_data = document.getElementById("form_data_grafico");
+    const data_dia = document.getElementById("data_grafico_dia");
+    const data_mes = document.getElementById("data_grafico_mes");
+    const data_ano = document.getElementById("data_grafico_ano");
+    const erro_data = document.getElementById("erro_data_grafico");
+    let navegar_data_aberta = null;
+    let origem_data_aberta = null;
     const texto_descricao = document.getElementById("texto_descricao_grafico");
     const campo_editar_nome_descricao =
         document.getElementById("campo_editar_nome_descricao_grafico");
@@ -221,6 +231,7 @@
         tela_input_valor,
         tela_tracking_exercicios,
         tela_adicionar_exercicio_rastreado,
+        tela_data,
         tela_descricao
     ];
 
@@ -405,6 +416,7 @@
             id: String(item.id || gerar_id()),
             nome: item.nome,
             tipo_grafico: item.tipo_grafico === "pr" ? "pr" : "",
+            criterio_1rm: item.criterio_1rm === "lowest" ? "lowest" : "highest",
             descricao: typeof item.descricao === "string" ? item.descricao : "",
             nome_eixo_y: typeof item.nome_eixo_y === "string" && item.nome_eixo_y.trim()
                 ? item.nome_eixo_y.trim().slice(0, 40)
@@ -1110,7 +1122,9 @@
         const posicao_x = dia => (dia - inicio + 0.5) * largura_dia;
         const todos_os_pontos = pontos_ordenados(grafico, false, dados_grafico);
         const pontos_visiveis = todos_os_pontos.filter(ponto => ponto.visivel);
-        const maior_y = pontos_visiveis.reduce((maior, ponto) => Math.max(maior, ponto.y), -Infinity);
+        const menor_1rm = eh_grafico_pr(grafico) && grafico.criterio_1rm === "lowest";
+        const melhor_y = pontos_visiveis.reduce((melhor, ponto) =>
+            menor_1rm ? Math.min(melhor, ponto.y) : Math.max(melhor, ponto.y), menor_1rm ? Infinity : -Infinity);
         const rotulos_linha = [];
         const rotulos_valores = [];
         const linhas = document.createElementNS(NS_SVG, "svg");
@@ -1213,11 +1227,11 @@
             const pontos_no_intervalo = pontos_visiveis.filter(p => p.dia >= inicio && p.dia <= fim);
             pontos_no_intervalo.forEach(p => {
                 const ponto = el(interativo ? "button" : "span", "ponto_grafico");
-                ponto.classList.toggle("ponto_maximo", p.y === maior_y);
+                ponto.classList.toggle("ponto_maximo", p.y === melhor_y);
                 if (interativo) ponto.type = "button";
                 ponto.style.left = posicao_x(p.dia) + "%";
                 ponto.style.bottom = posicao_y(p.y) + "%";
-                ponto.style.setProperty("--ponto-cor", p.y === maior_y ? "#159447" : cor_ponto(grafico, p.indice_item));
+                ponto.style.setProperty("--ponto-cor", p.y === melhor_y ? "#159447" : cor_ponto(grafico, p.indice_item));
                 if (interativo) ponto.dataset.itemId = p.item_id || "";
                 const rotulo_valor = rotulo_valor_ponto(grafico, p, dados_grafico);
                 ponto.title = `${p.nome_item}, ${formatar_dia_completo(p.dia)}: ${rotulo_valor}`;
@@ -1933,10 +1947,54 @@
         atualizar_cartao(cartao);
     }
 
+    function abrir_data_grafico(origem, navegar) {
+        origem_data_aberta = origem;
+        navegar_data_aberta = navegar;
+        form_data.reset();
+        data_ano.value = String(new Date().getFullYear());
+        erro_data.hidden = true;
+        erro_data.textContent = "";
+        tela_data.style.display = "flex";
+        data_dia.focus();
+    }
+
+    function fechar_data_grafico() {
+        tela_data.style.display = "none";
+        navegar_data_aberta = null;
+        origem_data_aberta?.focus();
+        origem_data_aberta = null;
+    }
+
+    form_data.addEventListener("submit", evento => {
+        evento.preventDefault();
+        if (!navegar_data_aberta) return;
+        const campos = [data_ano.value.trim(), data_mes.value.trim(), data_dia.value.trim()];
+        const data = campos.map((valor, indice) => valor.padStart(indice === 0 ? 4 : 2, "0")).join("-");
+        const dia = campos.every(Boolean) && Number(campos[0]) > 0 && Number(campos[0]) <= 9999
+            ? dia_da_chave_treino(data) : null;
+        if (dia === null) {
+            erro_data.textContent = campos.every(Boolean) ? "Enter a valid date." : "Please fill in the date.";
+            erro_data.hidden = false;
+            return;
+        }
+        navegar_data_aberta(dia);
+        fechar_data_grafico();
+    });
+    document.getElementById("fechar_data_grafico").addEventListener("click", fechar_data_grafico);
+    document.querySelectorAll(".grafico_data_temporario").forEach(botao => {
+        botao.addEventListener("click", () => abrir_data_grafico(botao, dia => {
+            if (!grafico_exercicio_temporario_aberto) return;
+            const chave = botao.dataset.painel === "pr" ? "inicio_pr" : "inicio";
+            grafico_exercicio_temporario_aberto[chave] = dia - dias_visiveis() + 1;
+            renderizar_grafico_exercicio_temporario();
+        }));
+    });
+
     function ir_ao_dia_1rm(cartao, grafico) {
         const dados = dados_grafico_pr(grafico, estado_cartao(grafico.id).pr_relativo);
+        const menor = grafico.criterio_1rm === "lowest";
         const maximo = dados.pontos.reduce((melhor, ponto) =>
-            !melhor || ponto.y > melhor.y || (ponto.y === melhor.y && ponto.dia > melhor.dia)
+            !melhor || (menor ? ponto.y < melhor.y : ponto.y > melhor.y) || (ponto.y === melhor.y && ponto.dia > melhor.dia)
                 ? ponto : melhor, null);
         if (!maximo) return;
         const dia = maximo.dia;
@@ -2541,15 +2599,22 @@
 
         const titulo = el("h3", "cartao_grafico_titulo", nome);
         titulo.title = nome;
-        if (eh_grafico_pr(grafico)) {
-            const botao_1rm = el("button", "grafico_titulo_1rm", "1RM");
-            botao_1rm.type = "button";
-            botao_1rm.setAttribute("aria-label", "Go to highest 1RM point");
-            botao_1rm.addEventListener("click", () => ir_ao_dia_1rm(cartao, grafico));
-            titulo.replaceChildren(botao_1rm, document.createTextNode(nome.slice(3)));
-        }
-
         topo.appendChild(titulo);
+        const botao_data = el("button", "grafico_botao_descricao", "Date");
+        botao_data.type = "button";
+        botao_data.addEventListener("click", () => abrir_data_grafico(botao_data, dia => {
+            janelas.set(grafico.id, dia - dias_visiveis() + 1);
+            atualizar_cartao(cartao);
+        }));
+        topo.appendChild(botao_data);
+        if (eh_grafico_pr(grafico)) {
+            const alvo = el("button", "grafico_botao_descricao grafico_botao_home", "◎");
+            alvo.type = "button";
+            alvo.title = "Go to best 1RM";
+            alvo.setAttribute("aria-label", "Go to best 1RM");
+            alvo.addEventListener("click", () => ir_ao_dia_1rm(cartao, grafico));
+            topo.appendChild(alvo);
+        }
         const botao_home = el("button", "grafico_botao_descricao grafico_botao_home", "⌂");
         botao_home.type = "button";
         botao_home.setAttribute("aria-label", "Go to current dates");
@@ -2925,6 +2990,8 @@
         campo_escala_y_custom_container.hidden = !personalizado;
         campo_nome_exercicio_container.hidden = personalizado || grafico_pr;
         campo_exercicio_container.hidden = personalizado;
+        campo_criterio_1rm_container.hidden = !grafico_pr;
+        campo_criterio_1rm.value = "highest";
         campo_descricao_container.hidden = grafico_pr;
         campo_nome_custom.value = "";
         campo_nome_eixo_y_custom.value = NOME_EIXO_Y_PADRAO;
@@ -3051,6 +3118,7 @@
             id,
             nome,
             tipo_grafico: grafico_pr ? "pr" : "",
+            criterio_1rm: grafico_pr ? campo_criterio_1rm.value : "highest",
             descricao: grafico_pr ? "" : campo_descricao.value.trim(),
             nome_eixo_y: personalizado
                 ? campo_nome_eixo_y_custom.value.trim() || NOME_EIXO_Y_PADRAO
@@ -3133,6 +3201,14 @@
     botao_modo_pr_temporario.addEventListener("click", () => {
         const estado = grafico_exercicio_temporario_aberto;
         if (estado) alternar_modo_pr(estado.grafico_pr, renderizar_grafico_exercicio_temporario);
+    });
+    document.getElementById("botao_alvo_pr_temporario").addEventListener("click", () => {
+        const estado = grafico_exercicio_temporario_aberto;
+        if (!estado) return;
+        const melhor = estado.dados_pr.pontos.reduce((a, b) => !a || b.y > a.y ? b : a, null);
+        if (!melhor) return;
+        estado.inicio_pr = melhor.dia - dias_visiveis() + 1;
+        renderizar_grafico_exercicio_temporario();
     });
     botao_remover_pr_temporario.addEventListener("click", clicar_remover_pr_temporario);
     botao_fechar_grafico_exercicio_temporario.addEventListener(
@@ -3317,6 +3393,10 @@
     // Escape fecha a janela (o foco pode já ter saído dela, por isso ouve-se no documento)
     document.addEventListener("keydown", evento => {
         if (evento.key !== "Escape") return;
+        if (tela_data.style.display === "flex") {
+            fechar_data_grafico();
+            return;
+        }
         if (tela_grafico_exercicio_temporario.style.display === "flex") {
             fechar_grafico_exercicio_temporario();
             return;

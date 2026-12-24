@@ -166,8 +166,8 @@
               1RM date:
             </label>
             <div class="linha_data_pr">
-              <input type="number" id="campo_ex_pr_mes" min="1" max="12" step="1" inputmode="numeric" placeholder="Month" aria-label="1RM month" oninput="limpar_erro_campo('campo_ex_pr_mes'); atualizar_limite_dia_pr()">
               <input type="number" id="campo_ex_pr_dia" min="1" max="31" step="1" inputmode="numeric" placeholder="Day" aria-label="1RM day" oninput="limpar_erro_campo('campo_ex_pr_dia')">
+              <input type="number" id="campo_ex_pr_mes" min="1" max="12" step="1" inputmode="numeric" placeholder="Month" aria-label="1RM month" oninput="limpar_erro_campo('campo_ex_pr_mes'); atualizar_limite_dia_pr()">
               <input type="number" id="campo_ex_pr_ano" min="1" step="1" inputmode="numeric" placeholder="Year" aria-label="1RM year" oninput="limpar_erro_campo('campo_ex_pr_ano'); atualizar_limite_dia_pr()">
             </div>
           </div>
@@ -506,6 +506,7 @@
         <section id="painel_grafico_exercicio_temporario" class="grafico_exercicio_temporario_painel">
           <div class="grafico_exercicio_temporario_topo">
             <h3>Volume</h3>
+            <button type="button" class="grafico_botao_descricao grafico_data_temporario" data-painel="volume">Date</button>
             <button type="button" id="botao_home_grafico_exercicio_temporario" class="grafico_botao_descricao grafico_botao_home" title="Go to current dates" aria-label="Go to current dates">⌂</button>
           </div>
           <div id="area_grafico_exercicio_temporario" class="grafico_area"></div>
@@ -518,6 +519,8 @@
         <section id="painel_grafico_pr_exercicio_temporario" class="grafico_exercicio_temporario_painel">
           <div class="grafico_exercicio_temporario_topo">
             <h3>1RM history</h3>
+            <button type="button" class="grafico_botao_descricao grafico_data_temporario" data-painel="pr">Date</button>
+            <button type="button" id="botao_alvo_pr_temporario" class="grafico_botao_descricao grafico_botao_home" title="Go to best 1RM" aria-label="Go to best 1RM">◎</button>
             <button type="button" id="botao_home_grafico_pr_exercicio_temporario" class="grafico_botao_descricao grafico_botao_home" title="Go to current dates" aria-label="Go to current dates">⌂</button>
           </div>
           <div id="area_grafico_pr_exercicio_temporario" class="grafico_area"></div>
@@ -637,6 +640,13 @@
         <div id="sugestoes_pesquisa_grafico" class="ex_sugestoes"></div>
       </div>
       <select id="lista_exercicios_grafico" aria-label="All exercises in the dictionary"></select>
+    </div>
+    <div id="campo_criterio_1rm_container" class="campo_criar_grafico" hidden>
+      <label for="campo_criterio_1rm">PR is:</label>
+      <select id="campo_criterio_1rm">
+        <option value="highest">highest y</option>
+        <option value="lowest">lowest y</option>
+      </select>
     </div>
     <div id="campo_descricao_container" class="campo_criar_grafico campo_descricao_grafico" hidden>
       <label for="campo_descricao_grafico">Description</label>
@@ -769,6 +779,19 @@
   </div>
 
   <!-- janela +Info do gráfico, com edição do nome e da descrição -->
+  <div id="tela_data_grafico" role="dialog" aria-modal="true" aria-labelledby="titulo_data_grafico">
+    <h3 id="titulo_data_grafico">Select a especific date</h3>
+    <button type="button" id="fechar_data_grafico" aria-label="Close">X</button>
+    <form id="form_data_grafico" novalidate>
+      <div class="linha_data_pr">
+        <input type="number" id="data_grafico_dia" min="1" max="31" placeholder="Day" aria-label="Day" required>
+        <input type="number" id="data_grafico_mes" min="1" max="12" placeholder="Month" aria-label="Month" required>
+        <input type="number" id="data_grafico_ano" min="1" max="9999" placeholder="Year" aria-label="Year" required>
+      </div>
+      <p id="erro_data_grafico" role="alert" hidden></p>
+      <button type="submit">Go</button>
+    </form>
+  </div>
   <div id="tela_descricao_grafico" role="dialog" aria-labelledby="titulo_descricao_grafico">
     <p id="titulo_descricao_grafico">+Info</p>
     <button type="button" id="botao_fechar_descricao_grafico" aria-label="Close graph info" title="Close">X</button>
